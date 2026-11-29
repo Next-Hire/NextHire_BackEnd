@@ -8,7 +8,7 @@
 
 services:
   nexthire-db:
-    image: eukauecmp/nexthire-db:v4.12
+    image: eukauecmp/nexthire-db:latest
     container_name: nexthire_api
     restart: always
     env_file: .env

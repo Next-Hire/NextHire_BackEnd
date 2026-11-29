@@ -234,6 +234,9 @@ builder.Services.AddScoped<UsuarioService>();
 builder.Services.AddScoped<IComentarioRepository, ComentarioRepository>();
 builder.Services.AddScoped<ComentarioService>();
 
+builder.Services.AddScoped<ITipoEntrevistaRepository, TipoEntrevistaRepository>();
+builder.Services.AddScoped<TipoEntrevistaService>();
+
 // Entrevistas
 builder.Services.AddScoped<IEntrevistaRepository, EntrevistaRepository>();
 builder.Services.AddScoped<EntrevistaService>();

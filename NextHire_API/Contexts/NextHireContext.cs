@@ -398,7 +398,7 @@ public partial class NextHireContext : DbContext
                 .HasColumnName("entrevista_link"); //!
             entity.Property(e => e.is_Once)
                 .HasDefaultValue(true)
-                .HasColumnName("is_once"); //!
+                .HasColumnName("is_only_one"); //!
 
             entity.Property(e => e.StatusEntrevista)
                 .HasDefaultValue(true)

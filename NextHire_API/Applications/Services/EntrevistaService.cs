@@ -53,13 +53,13 @@ public class EntrevistaService
 
         List<Entrevista> lerEntrQuery = await _rep.ListarPorTipo(nome);
 
-        return lerEntrQuery.Select(varAux => EntrevistaToDTO.LerDTO(varAux));
+        return lerEntrQuery.Select(varAux => EntrevistaToDTO.LerDTO(varAux)).ToList();
     }
 
-    public async Task<List<LerEntrevistaDTO>> ListarPorTipoEntrevista(string nome)
-    {
-
-    }
+    // public async Task<List<LerEntrevistaDTO>> ListarPorTipoEntrevista(string nome)
+    // {
+    //
+    // }
 
     /*
      $ adicionar em dto vaga => cargo
@@ -127,33 +127,37 @@ public async Task<LerEntrevistaDTO> AdicionarEntrevista(CriarEntrevistaDTO dto)
     if (dto.ProcessoSeletivoId <= 0)
         throw new DomainException("Processo seletivo inválido.");
 
-    DateTime inicio = DateTime.SpecifyKind(dto.dataInicio, DateTimeKind.Unspecified);
-    DateTime fim = DateTime.SpecifyKind(dto.dataEncerra, DateTimeKind.Unspecified);
+    if (dto.TipoEntrevistaId <= 0)
+        throw new DomainException("Tipo de entrevista inválido.");
 
-    Entrevista novaEntrevista = new Entrevista
-    {
-        NomeEntrevista = dto.tituloEntrevista,
-        HorarioInicio = inicio,
-        HorarioFim = fim,
-        ProcessoSeletivoId = dto.ProcessoSeletivoId,
-        StatusEntrevista = true
-    };
     List<Usuario> candidatosQuery = await _usuarioRep.ListarCandidatos();
     List<int> candidatosQueryIds = candidatosQuery.Select(c => c.UsuarioId).ToList();
 
     List<int> idsUnicos = dto.CandidatosIds?.Distinct().ToList() ?? new List<int>();
 
-// Verifica se algum ID enviado no DTO não existe na lista de candidatos válidos
     bool existemIdsInvalidos = idsUnicos.Except(candidatosQueryIds).Any();
     if (existemIdsInvalidos)
         throw new DomainException("Um ou mais candidatos informados não foram encontrados.");
 
+    DateTime inicio = DateTime.SpecifyKind(dto.dataInicio, DateTimeKind.Unspecified);
+    DateTime fim = DateTime.SpecifyKind(dto.dataEncerra, DateTimeKind.Unspecified);
+
+    Entrevista novaEntrevista = new Entrevista
+    {
+        NomeEntrevista = dto.tituloEntrevista.Trim(),
+        HorarioInicio = inicio,
+        HorarioFim = fim,
+        ProcessoSeletivoId = dto.ProcessoSeletivoId,
+        TipoEntrevistaId = dto.TipoEntrevistaId,
+        link_entrevista = string.IsNullOrWhiteSpace(dto.linkEntrevista) ? null : dto.linkEntrevista.Trim(),
+        is_Once = idsUnicos.Count <= 1,
+        StatusEntrevista = true
+    };
+
     Entrevista entrevistaSalva = await _rep.AdicionarEntrevista(novaEntrevista, idsUnicos);
- 
 
     return EntrevistaToDTO.LerDTO(entrevistaSalva);
 }
-
 public async Task<LerEntrevistaDTO> AtualizarCandidatoNaEntrevista(int entrevistaId, int candidatoId)
 {
     if (entrevistaId <= 0 || candidatoId <= 0)

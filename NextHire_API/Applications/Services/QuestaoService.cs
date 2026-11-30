@@ -476,7 +476,7 @@ public class QuestaoService
             area = vaga.Setor?.AreaOcupacao?.Nome,
             experience_level = DerivarNivelExperiencia(vaga.TempoExperienciaDesejado),
             occupation = vaga.Setor?.Nome,
-            technical_skills = vaga.Habilidade?.Select(h => h.Nome).ToList() ?? new List<string>(),
+            technical_skills = vaga.HabilidadeVaga?.Select(h => h.Habilidade.Nome).ToList() ?? new List<string>(),
             language = idiomas.FirstOrDefault() ?? "pt-BR"
         };
     }

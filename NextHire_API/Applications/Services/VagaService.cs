@@ -96,6 +96,9 @@ namespace NextHireAPI.Applications.Services
             if (vaga.EmpresaId <= 0)
                 throw new DomainException("Informe uma empresa válida.");
 
+            if (string.IsNullOrWhiteSpace(vaga.LocalEndereco))
+                throw new DomainException("Informe o local/endereço da vaga.");
+
             if (vaga.Remuneracao <= 0)
                 throw new DomainException("Informe a remuneração da vaga (valor maior que zero).");
 

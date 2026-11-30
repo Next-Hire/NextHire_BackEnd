@@ -29,20 +29,31 @@ namespace NextHire_API.Repository
             => await OrdemImportancia(_context.Vaga
                 .Include(v => v.AnalistaRhNavigation)
                 .Include(v => v.Empresa))
+                .Include(v => v.Setor)
+                    .ThenInclude(s => s.AreaOcupacao)
+                .Include(v => v.HabilidadeVaga)
+                    .ThenInclude(h => h.Habilidade)
                 .ToListAsync();
 
         public async Task<List<Vaga>> ListarPorEmpresaId(int empresaId)
             => await OrdemImportancia(_context.Vaga
                 .Include(v => v.Empresa)
                 .Include(v => v.AnalistaRhNavigation)
+                .Include(v => v.Setor)
+                    .ThenInclude(s => s.AreaOcupacao)
+                .Include(v => v.HabilidadeVaga)
+                    .ThenInclude(h => h.Habilidade)
                 .Where(v => v.EmpresaId == empresaId))
                 .ToListAsync();
-                
+
         public async Task<List<Vaga>> ListarPorSetorId(int setorId)
             => await OrdemImportancia(_context.Vaga
                 .Include(v => v.Empresa)
                 .Include(v => v.AnalistaRhNavigation)
                 .Include(v => v.Setor)
+                    .ThenInclude(s => s.AreaOcupacao)
+                .Include(v => v.HabilidadeVaga)
+                    .ThenInclude(h => h.Habilidade)
                 .Where(v => v.SetorId == setorId))
                 .ToListAsync();
 
@@ -50,6 +61,10 @@ namespace NextHire_API.Repository
             => await _context.Vaga
                 .Include(v => v.Empresa)
                 .Include(v => v.AnalistaRhNavigation)
+                .Include(v => v.Setor)
+                    .ThenInclude(s => s.AreaOcupacao)
+                .Include(v => v.HabilidadeVaga)
+                    .ThenInclude(h => h.Habilidade)
                 .FirstOrDefaultAsync(v => v.VagaId == vagaId)
                     ?? throw new DomainException("Vaga não encontrada.");
 
@@ -57,6 +72,10 @@ namespace NextHire_API.Repository
             => await OrdemImportancia(_context.Vaga
                 .Include(v => v.Empresa)
                 .Include(v => v.AnalistaRhNavigation)
+                .Include(v => v.Setor)
+                    .ThenInclude(s => s.AreaOcupacao)
+                .Include(v => v.HabilidadeVaga)
+                    .ThenInclude(h => h.Habilidade)
                 .Where(v => v.Titulo.Contains(titulo)))
                 .ToListAsync();
 
@@ -64,6 +83,10 @@ namespace NextHire_API.Repository
             => await OrdemImportancia(_context.Vaga
                 .Include(v => v.Empresa)
                 .Include(v => v.AnalistaRhNavigation)
+                .Include(v => v.Setor)
+                    .ThenInclude(s => s.AreaOcupacao)
+                .Include(v => v.HabilidadeVaga)
+                    .ThenInclude(h => h.Habilidade)
                 .Where(v => v.StatusVaga == status))
                 .ToListAsync();
 
@@ -89,6 +112,12 @@ namespace NextHire_API.Repository
             vagaExistente.TipoVaga = vaga.TipoVaga;
             vagaExistente.TempoExperienciaDesejado = vaga.TempoExperienciaDesejado;
             vagaExistente.Titulo = vaga.Titulo;
+
+            if (vaga.Cargo is not null)
+                vagaExistente.Cargo = vaga.Cargo;
+
+            if (!string.IsNullOrWhiteSpace(vaga.LocalEndereco))
+                vagaExistente.LocalEndereco = vaga.LocalEndereco;
 
             if (!_context.Entry(vagaExistente).Properties.Any(p => p.IsModified))
                 throw new DomainException("Nenhuma alteração foi feita na vaga.");

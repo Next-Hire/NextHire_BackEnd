@@ -32,7 +32,7 @@ namespace NextHireAPI.Applications.Services
         public async Task<TokenResponseDto> Login(string email, string senha)
         {
             Usuario usuario = await _repository.BuscarUsuarioPorEmail(email);
-            if (usuario == null || usuario.is_OAuth == true || string.IsNullOrEmpty(usuario.Senha))
+            if (usuario == null || usuario.IsOauth == true || string.IsNullOrEmpty(usuario.Senha))
                 throw new DomainException("Erro! email ou senha inválidos!");
 
             if (!PassToArgon2.VerifyPassword(senha, usuario.Senha))
@@ -60,7 +60,7 @@ namespace NextHireAPI.Applications.Services
                     Nome = nome,
                     Email = email,
                     Senha = "",
-                    is_OAuth = true
+                    IsOauth = true
                 };
 
                 await _repository.CadastrarCandidato(usuarioQuery);

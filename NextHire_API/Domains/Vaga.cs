@@ -10,15 +10,19 @@ public partial class Vaga
 
     public int AnalistaRh { get; set; }
 
-    public DateTime? DataAbertura { get; set; }
+    public string? Cargo { get; set; }
 
-    public DateTime DataFechamento { get; set; }
+    public DateOnly? DataAbertura { get; set; }
+
+    public DateOnly DataFechamento { get; set; }
 
     public string Descricao { get; set; } = null!;
 
     public int EmpresaId { get; set; }
 
     public string IdiomasDesejados { get; set; } = null!;
+
+    public string LocalEndereco { get; set; } = null!;
 
     public decimal Remuneracao { get; set; }
 
@@ -32,7 +36,7 @@ public partial class Vaga
 
     public EscalaTrabalhoEnum EscalaVaga { get; set; }
 
-    public ModeloTrabaloEnum ModeloTrabalhoVaga { get; set; }
+    public ModeloTrabalhoEnum ModeloTrabalhoVaga { get; set; }
 
     public NivelPrioridadeEnum NivelPrioridadeVaga { get; set; }
 
@@ -40,9 +44,13 @@ public partial class Vaga
 
     public virtual Usuario AnalistaRhNavigation { get; set; } = null!;
 
+    public virtual ICollection<AvaliacaoAgente> AvaliacaoAgente { get; set; } = new List<AvaliacaoAgente>();
+
     public virtual ICollection<CurriculoVaga> CurriculoVaga { get; set; } = new List<CurriculoVaga>();
 
     public virtual Empresa Empresa { get; set; } = null!;
+
+    public virtual ICollection<HabilidadeVaga> HabilidadeVaga { get; set; } = new List<HabilidadeVaga>();
 
     public virtual ICollection<ProcessoSeletivo> ProcessoSeletivo { get; set; } = new List<ProcessoSeletivo>();
 
@@ -51,7 +59,5 @@ public partial class Vaga
     public virtual SetorOcupacao Setor { get; set; } = null!;
 
     public virtual ICollection<Usuario> Gestor { get; set; } = new List<Usuario>();
-
-    public virtual ICollection<Habilidade> Habilidade { get; set; } = new List<Habilidade>();
 
 }

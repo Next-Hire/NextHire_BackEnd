@@ -13,11 +13,13 @@ namespace NextHire_API.Applications.Convertions
                 VagaId = vaga.VagaId,
                 NomeAnalista = vaga.AnalistaRhNavigation?.Nome ?? "Analista não encontrado",
                 AnalistaRh = vaga.AnalistaRh,
-                DataAbertura = vaga.DataAbertura,
+                DataAbertura = (DateOnly)vaga.DataAbertura,
                 DataFechamento = vaga.DataFechamento,
                 Descricao = vaga.Descricao,
                 NomeEmpresa = vaga.Empresa?.Nome ?? "Empresa não encontrada",
                 EmpresaId = vaga.EmpresaId,
+                NomeArea = vaga.Setor.AreaOcupacao.Nome,
+                areaId = vaga.Setor.AreaOcupacaoId,
                 NomeSetor = vaga.Setor.Nome.ToUpper(),
                 SetorId = vaga.SetorId,
                 //? Para trabalhar com jsonb com o linq do EF Core
@@ -27,7 +29,13 @@ namespace NextHire_API.Applications.Convertions
                 Remuneracao = vaga.Remuneracao,
                 TipoVaga = vaga.TipoVaga.ToString(),
                 TempoExperienciaDesejado = vaga.TempoExperienciaDesejado,
-                Titulo = vaga.Titulo
+                Titulo = vaga.Titulo,
+                cargo = vaga.Cargo,
+                localEndereco = vaga.LocalEndereco,
+                modeloTrabalho = vaga.ModeloTrabalhoVaga.ToString(),
+                escalaTrabalho = vaga.EscalaVaga.ToString().TrimStart('_'),
+                habilidades = vaga.HabilidadeVaga?.Select(h => h.Habilidade.Nome).ToList() ?? new(),
+                codHabilidade = vaga.HabilidadeVaga?.Select(h => h.Habilidade.Codigo).ToList() ?? new()
             };
         }
 
@@ -45,7 +53,9 @@ namespace NextHire_API.Applications.Convertions
                 NivelPrioridadeVaga = ConverterNivelPrioridade(vaga.NivelPrioridade),
                 TipoVaga = ConverterTipoVaga(vaga.TipoVaga ?? string.Empty),
                 TempoExperienciaDesejado = vaga.TempoExperienciaDesejado,
-                Titulo = vaga.Titulo
+                Titulo = vaga.Titulo,
+                Cargo = vaga.Cargo,
+                LocalEndereco = vaga.LocalEndereco
             };
         }
 
@@ -64,7 +74,9 @@ namespace NextHire_API.Applications.Convertions
                 TempoExperienciaDesejado = vaga.TempoExperienciaDesejado,
                 StatusVaga = true,
                 Titulo = vaga.Titulo,
-                SetorId = vaga.SetorOcupacaoId
+                SetorId = vaga.SetorOcupacaoId,
+                Cargo = vaga.Cargo,
+                LocalEndereco = vaga.LocalEndereco
             };
         }
 

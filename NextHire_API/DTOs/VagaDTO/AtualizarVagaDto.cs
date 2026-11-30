@@ -11,7 +11,7 @@ namespace NextHire_API.DTOs.VagaDTO
 
         public int SetorOcupacaoId { get; set; }
 
-        public DateTime DataFechamento { get; set; }
+        public DateOnly DataFechamento { get; set; }
 
         public string Descricao { get; set; } = null!;
         
@@ -30,5 +30,9 @@ namespace NextHire_API.DTOs.VagaDTO
         public decimal? TempoExperienciaDesejado { get; set; }
 
         public string Titulo { get; set; } = null!;
+
+        public string Cargo { get; set; }
+
+        public string LocalEndereco { get; set; }
     }
 }

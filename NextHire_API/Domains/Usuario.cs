@@ -10,6 +10,8 @@ public partial class Usuario
 
     public string Email { get; set; } = null!;
 
+    public bool? IsOauth { get; set; }
+
     public string Nome { get; set; } = null!;
 
     public bool? PrimeiroAcesso { get; set; }
@@ -17,13 +19,14 @@ public partial class Usuario
     public string? Senha { get; set; }
 
     public bool? StatusUsuario { get; set; }
-    public bool? is_OAuth { get; set; }
 
     public TipoUsuarioEnum TipoUsuario { get; set; }
 
     public virtual ICollection<Anotacao> AnotacaoCandidato { get; set; } = new List<Anotacao>();
 
     public virtual ICollection<Anotacao> AnotacaoGestor { get; set; } = new List<Anotacao>();
+
+    public virtual ICollection<AvaliacaoAgente> AvaliacaoAgente { get; set; } = new List<AvaliacaoAgente>();
 
     public virtual ICollection<AvaliacaoHabilidade> AvaliacaoHabilidade { get; set; } = new List<AvaliacaoHabilidade>();
 
@@ -48,10 +51,6 @@ public partial class Usuario
     public virtual ICollection<Entrevista> Entrevista { get; set; } = new List<Entrevista>();
 
     public virtual ICollection<Entrevista> EntrevistaNavigation { get; set; } = new List<Entrevista>();
- 
-    // public virtual ICollection<ProcessoSeletivo> ProcessoSeletivo { get; set; } = new List<ProcessoSeletivo>(); 
-    // relação n:n não veio do banco
-    public virtual ICollection<CandidatoProcessoSeletivo> CandidatoProcessoSeletivo { get; set; } = new List<CandidatoProcessoSeletivo>();
 
     public virtual ICollection<SetorOcupacao> SetorOcupacao { get; set; } = new List<SetorOcupacao>();
 

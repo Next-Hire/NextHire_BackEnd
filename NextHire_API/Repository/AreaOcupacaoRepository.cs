@@ -36,12 +36,18 @@ namespace NextHire_API.Repository
 
         public AreaOcupacao BuscarPorId(int id)
         {
-            return _context.AreaOcupacao.FirstOrDefault(a => a.AreaOcupacaoId == id);
+            return _context.AreaOcupacao
+                .Include(a => a.SetorOcupacao)
+                    .ThenInclude(s => s.Vaga)
+                .FirstOrDefault(a => a.AreaOcupacaoId == id);
         }
 
         public AreaOcupacao BuscarPorNome(string nome)
         {
-            return _context.AreaOcupacao.FirstOrDefault(a => a.Nome == nome);
+            return _context.AreaOcupacao
+            .Include(a => a.SetorOcupacao)
+                .ThenInclude(s => s.Vaga)
+            .FirstOrDefault(a => a.Nome == nome);
         }
 
 
@@ -52,7 +58,9 @@ namespace NextHire_API.Repository
 
         public void Deletar(int id)
         {
-            AreaOcupacao area = _context.AreaOcupacao.Find(id);
+            AreaOcupacao area = _context.AreaOcupacao
+            .FirstOrDefault(a => a.AreaOcupacaoId == id);
+
             if (area == null)
                 return;
 
@@ -60,14 +68,21 @@ namespace NextHire_API.Repository
             _context.SaveChanges();
         }
 
-        public List<ListarAreaOcupacaoDto> Listar()
+        public List<AreaOcupacao> Listar()
         {
             return _context.AreaOcupacao
-                .Select(a => new ListarAreaOcupacaoDto
-                {
-                    AreaOcupacaoId = a.AreaOcupacaoId,
-                    Nome = a.Nome
-                })
+                .Include(a => a.SetorOcupacao)
+                    .ThenInclude(s => s.Vaga)
+                .ToList();
+        }
+        
+        public List<AreaOcupacao> ListarPorEmpresaId(int empresaId)
+        {
+            
+            return _context.AreaOcupacao
+                .Include(a => a.SetorOcupacao)
+                    .ThenInclude(s => s.Vaga)
+                .Where(a => a.SetorOcupacao.Any(s => s.EmpresaId == empresaId))
                 .ToList();
         }
     }

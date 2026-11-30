@@ -5,7 +5,8 @@ namespace NextHire_API.Interfaces
 {
     public interface IAreaOcupacaoRepository
     {
-        List<ListarAreaOcupacaoDto> Listar();
+        List<AreaOcupacao> Listar();
+        List<AreaOcupacao> ListarPorEmpresaId(int empresaId);
         AreaOcupacao BuscarPorId(int id);
         AreaOcupacao BuscarPorNome(string nome);
         Usuario BuscarUsuarioPorId(int id);

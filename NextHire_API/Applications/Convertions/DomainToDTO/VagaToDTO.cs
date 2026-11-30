@@ -31,7 +31,11 @@ namespace NextHire_API.Applications.Convertions
                 TempoExperienciaDesejado = vaga.TempoExperienciaDesejado,
                 Titulo = vaga.Titulo,
                 cargo = vaga.Cargo,
-                modeloTrabalho = vaga.ModeloTrabalhoVaga.ToString()
+                localEndereco = vaga.LocalEndereco,
+                modeloTrabalho = vaga.ModeloTrabalhoVaga.ToString(),
+                escalaTrabalho = vaga.EscalaVaga.ToString(),
+                habilidades = vaga.HabilidadeVaga?.Select(h => h.Habilidade.Nome).ToList() ?? new(),
+                codHabilidade = vaga.HabilidadeVaga?.Select(h => h.Habilidade.Codigo).ToList() ?? new()
             };
         }
 
@@ -50,7 +54,8 @@ namespace NextHire_API.Applications.Convertions
                 TipoVaga = ConverterTipoVaga(vaga.TipoVaga ?? string.Empty),
                 TempoExperienciaDesejado = vaga.TempoExperienciaDesejado,
                 Titulo = vaga.Titulo,
-                Cargo = vaga.Cargo
+                Cargo = vaga.Cargo,
+                LocalEndereco = vaga.LocalEndereco
             };
         }
 
@@ -70,7 +75,8 @@ namespace NextHire_API.Applications.Convertions
                 StatusVaga = true,
                 Titulo = vaga.Titulo,
                 SetorId = vaga.SetorOcupacaoId,
-                Cargo = vaga.Cargo
+                Cargo = vaga.Cargo,
+                LocalEndereco = vaga.LocalEndereco
             };
         }
 

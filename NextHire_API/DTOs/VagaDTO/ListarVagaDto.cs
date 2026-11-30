@@ -34,6 +34,14 @@ namespace NextHire_API.DTOs.VagaDTO
 
         public string cargo { get; set; }
 
+        public string localEndereco { get; set; }
+
+        public string escalaTrabalho { get; set; }
+
+        public List<string> habilidades { get; set; }
+
+        public List<string> codHabilidade { get; set; }
+
         public List<string> IdiomasDesejados { get; set; } = null!;
 
         public bool? StatusVaga { get; set; }

@@ -22,6 +22,8 @@ public partial class Vaga
 
     public string IdiomasDesejados { get; set; } = null!;
 
+    public string LocalEndereco { get; set; } = null!;
+
     public decimal Remuneracao { get; set; }
 
     public int SetorId { get; set; }

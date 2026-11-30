@@ -760,6 +760,10 @@ public partial class NextHireContext : DbContext
                 .IsRequired()
                 .HasColumnType("jsonb")
                 .HasColumnName("idiomas_desejados");
+            entity.Property(e => e.LocalEndereco)
+                .IsRequired()
+                .HasColumnType("character varying")
+                .HasColumnName("local_endereco");
             entity.Property(e => e.Remuneracao)
                 .HasPrecision(10, 2)
                 .HasColumnName("remuneracao");

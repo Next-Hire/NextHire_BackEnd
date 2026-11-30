@@ -32,5 +32,7 @@ namespace NextHire_API.DTOs.VagaDTO
         public string Titulo { get; set; } = null!;
 
         public string Cargo { get; set; }
+
+        public string LocalEndereco { get; set; } = null!;
     }
 }

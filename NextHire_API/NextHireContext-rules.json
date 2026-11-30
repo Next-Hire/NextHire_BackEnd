@@ -191,6 +191,10 @@
             {
               "Name": "remuneracao",
               "PropertyName": "Remuneracao"
+            },
+            {
+              "Name": "local_endereco",
+              "PropertyName": "LocalEndereco"
             }
           ],
           "Navigations": [

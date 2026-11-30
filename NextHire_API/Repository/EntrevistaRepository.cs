@@ -35,14 +35,14 @@ namespace NextHire_API.Repositories
 
         public async Task<List<Entrevista>> ListarPorTipo(string tipoEntrevista)
             => await QueryCompleta()
-                .Where(varAux =>varAux.TipoEntrevista.Nome_Tipo == tipoEntrevista)
+                .Where(varAux =>varAux.TipoEntrevista.Nome == tipoEntrevista)
                 .OrderBy(varAux =>varAux.HorarioInicio)
                 .ToListAsync();
 
         public async Task<Entrevista?> BuscarPorTipo(string tipoEntrevista)
             => await QueryCompleta()
                 .OrderBy(varAux =>varAux.HorarioInicio)
-                .FirstOrDefaultAsync(varAux =>varAux.TipoEntrevista.Nome_Tipo == tipoEntrevista);
+                .FirstOrDefaultAsync(varAux =>varAux.TipoEntrevista.Nome == tipoEntrevista);
 
         public async Task<List<Entrevista>> EntrevistasHoje(DateTime data)
         {

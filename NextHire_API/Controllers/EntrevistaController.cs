@@ -251,8 +251,8 @@ namespace NextHire_API.Controllers
                 LerEntrevistaDTO atualizada = await _service.AtualizarDataDaEntrevista(
                     entrevistaId,
                     dto.dataInicio,
-                    dto.dataEncerra,
-                    dto.link);
+                    dto.dataEncerra
+                    );
 
                 return Ok(atualizada);
             }

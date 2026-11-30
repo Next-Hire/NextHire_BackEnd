@@ -33,8 +33,7 @@ public partial class Vaga
     public decimal? TempoExperienciaDesejado { get; set; }
 
     public string Titulo { get; set; } = null!;
-
-    public string LocalEndereco { get; set; } = null!;
+ 
     public EscalaTrabalhoEnum EscalaVaga { get; set; }
 
     public ModeloTrabalhoEnum ModeloTrabalhoVaga { get; set; }

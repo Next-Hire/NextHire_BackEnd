@@ -12,7 +12,7 @@ public partial class Vaga
 
     public string? Cargo { get; set; }
 
-    public DateOnly DataAbertura { get; set; }
+    public DateOnly? DataAbertura { get; set; }
 
     public DateOnly DataFechamento { get; set; }
 

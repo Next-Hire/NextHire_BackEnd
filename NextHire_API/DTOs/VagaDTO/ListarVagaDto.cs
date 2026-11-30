@@ -32,6 +32,8 @@ namespace NextHire_API.DTOs.VagaDTO
 
         public int areaId { get; set; }
 
+        public string cargo { get; set; }
+
         public List<string> IdiomasDesejados { get; set; } = null!;
 
         public bool? StatusVaga { get; set; }
@@ -46,6 +48,6 @@ namespace NextHire_API.DTOs.VagaDTO
 
         public string Titulo { get; set; } = null!;
 
-        public string Cargo { get; set; }
+        public string modeloTrabalho { get; set; }
     }
 }

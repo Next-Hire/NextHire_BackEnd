@@ -13,7 +13,7 @@ namespace NextHire_API.Applications.Convertions
                 VagaId = vaga.VagaId,
                 NomeAnalista = vaga.AnalistaRhNavigation?.Nome ?? "Analista não encontrado",
                 AnalistaRh = vaga.AnalistaRh,
-                DataAbertura = vaga.DataAbertura,
+                DataAbertura = (DateOnly)vaga.DataAbertura,
                 DataFechamento = vaga.DataFechamento,
                 Descricao = vaga.Descricao,
                 NomeEmpresa = vaga.Empresa?.Nome ?? "Empresa não encontrada",
@@ -30,7 +30,8 @@ namespace NextHire_API.Applications.Convertions
                 TipoVaga = vaga.TipoVaga.ToString(),
                 TempoExperienciaDesejado = vaga.TempoExperienciaDesejado,
                 Titulo = vaga.Titulo,
-                Cargo = vaga.Cargo,
+                cargo = vaga.Cargo,
+                modeloTrabalho = vaga.ModeloTrabalhoVaga.ToString()
             };
         }
 

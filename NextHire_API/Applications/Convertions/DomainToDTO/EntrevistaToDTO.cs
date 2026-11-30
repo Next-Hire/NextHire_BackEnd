@@ -6,10 +6,61 @@ namespace NextHire_API.Applications.Convertions.DomainToDto
 {
     public class EntrevistaToDTO
     {
+        public static LerEntrevistaDTO_Resumida LerDTO2(Entrevista entr)
+        {
+            var nomeEntrevistador2 = entr.Gestor?.Select(varAux => varAux.Nome).ToString();
+            if (nomeEntrevistador2 == null)
+                return null;
+
+            Usuario? analistaRHFK = entr.ProcessoSeletivo?.Vaga?.AnalistaRhNavigation;
+
+            return new LerEntrevistaDTO_Resumida
+            {
+                entrevistaId = entr.EntrevistaId,
+                tituloEntrevista = entr.NomeEntrevista,
+                ProcessoSeletivoId = entr.ProcessoSeletivoId,
+                dataInicio = entr.HorarioInicio,
+                dataEncerra = entr.HorarioFim,
+                linkEntrevista = entr.link_entrevista,
+                isOnce = entr.is_Once,
+                tipoEntrevistaId = entr.TipoEntrevistaId,
+                nomeTipoEntrevista = entr.TipoEntrevista?.Nome_Tipo ?? string.Empty,
+                //nomeEntrevistador = nomeEntrevistador2
+                entrevistador = entr.Gestor.Select(varAux =>
+                {
+                    return new GestorDTO()
+                    {
+                        gestorId = varAux.UsuarioId,
+                        nomeGestor = varAux.Nome,
+
+                    };
+                }).First() ?? new GestorDTO(),
+
+                analista = analistaRHFK != null ?
+                    new AnalistaRHDTO
+                    {
+                        analistaId = analistaRHFK.UsuarioId,
+                        nomeAnalistaRh = analistaRHFK.Nome
+                    }
+                : new AnalistaRHDTO(),
+
+
+                ListaCandidatos = entr.Candidato?.Select(c => new CandidatoDTO_Resumido
+                {
+                    candidatoId = c.UsuarioId,
+                    nomeCandidato = c.Nome,
+                    email = c.Email
+                }).ToList() ?? new List<CandidatoDTO_Resumido>()
+
+            };
+        }
         public static LerEntrevistaDTO LerDTO(Entrevista entrevista)
         {
             DateOnly hoje = DateOnly.FromDateTime(DateTime.Today);
-
+ 
+            
+            Usuario? analistaRHFK = entrevista.ProcessoSeletivo?.Vaga?.AnalistaRhNavigation;            
+            // var teste = entrevista.
             return new LerEntrevistaDTO
             {
                 entrevistaId = entrevista.EntrevistaId,
@@ -19,8 +70,9 @@ namespace NextHire_API.Applications.Convertions.DomainToDto
                 statusEntrevista = entrevista.StatusEntrevista,
                 ProcessoSeletivoId = entrevista.ProcessoSeletivoId,
                 tipoEntrevistaId = entrevista.TipoEntrevistaId,
-                linkEntrevista = entrevista.EntrevistaLink,
-                isOnce = entrevista.IsOnlyOne,
+                nomeTipoEntrevista = entrevista.TipoEntrevista?.Nome_Tipo ?? string.Empty,
+                linkEntrevista = entrevista.link_entrevista,
+                isOnce = entrevista.is_Once,
                 ListaCandidatos = entrevista.Candidato?.Select(varAux =>
                 {
                     var info = varAux.InformacaoCandidato?.FirstOrDefault();
@@ -44,7 +96,39 @@ namespace NextHire_API.Applications.Convertions.DomainToDto
                         localizacao = info?.Endereco ?? string.Empty, // coluna nullable em informacao_candidato
                         contatos = ObterContatos(info?.Contato)
                     };
-                }).ToList() ?? new List<CandidatoDTO>()
+                }).ToList() ?? new List<CandidatoDTO>(),
+                
+                listaComentarios = entrevista.Comentario?.Select(varAux =>
+                {
+                    return new ComentarioDTO
+                    {
+                        comentarioId = varAux.ComentarioId,
+                        conteudoComentario = varAux.Texto,
+                        nomeGestor = varAux.Gestor?.Nome ?? string.Empty,
+                        dataComentario = varAux.DataComentario,
+                        entrevistaId = entrevista.EntrevistaId
+                    };
+                }).ToList() ?? new List<ComentarioDTO>(),
+                
+                listaGestores = entrevista.Gestor?.Select(varAux =>
+                {
+                    return new GestorDTO()
+                    {
+                        gestorId = varAux.UsuarioId,
+                        nomeGestor = varAux.Nome
+
+                    };
+                }).ToList() ?? new List<GestorDTO>(),
+                
+                listaAnalistas = analistaRHFK != null ? new List<AnalistaRHDTO>()
+                {
+                    new AnalistaRHDTO()
+                    {
+                        analistaId = analistaRHFK.UsuarioId,
+                        nomeAnalistaRh = analistaRHFK.Nome
+                    }
+                } 
+                    : new List<AnalistaRHDTO>()
             };
         }
 

@@ -28,7 +28,8 @@ using System.Threading.RateLimiting;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using NextHire_API.Applications.Auth;
-using Microsoft.EntityFrameworkCore.Diagnostics; // adicione no topo do Program.cs, se necessário
+using Microsoft.EntityFrameworkCore.Diagnostics;
+using NextHire_API.Repositories; // adicione no topo do Program.cs, se necessário
 
 // O Npgsql lê este switch na primeira vez que usa timestamps, então ele precisa
 // ser definido antes de qualquer configuração do Npgsql/EF (e não depois do Build).
@@ -279,6 +280,7 @@ builder.Services.AddScoped<ITipoEntrevistaRepository, TipoEntrevistaRepository>(
 builder.Services.AddScoped<TipoEntrevistaService>();
 
 // Entrevistas
+builder.Services.AddScoped<IGoogleCalendarRepository, GoogleCalendarService>();
 builder.Services.AddScoped<IEntrevistaRepository, EntrevistaRepository>();
 builder.Services.AddScoped<EntrevistaService>();
 

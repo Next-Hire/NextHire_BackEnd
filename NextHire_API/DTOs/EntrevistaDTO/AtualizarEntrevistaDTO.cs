@@ -27,4 +27,9 @@ namespace NextHire_API.DTOs.EntrevistaDTO
 
         public string link {get; set;} = null!;
     }
+    
+    public class AtualizarGestoresEntrevistaDTO
+    {
+        public List<int> GestoresIds { get; set; } = new();
+    }
 }

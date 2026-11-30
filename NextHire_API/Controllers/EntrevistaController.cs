@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Http;
+﻿using Google;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using NextHire_API.Applications.Services;
 using NextHire_API.DTOs.EntrevistaDTO;
@@ -155,19 +156,36 @@ namespace NextHire_API.Controllers
         }
 
         /// <summary>
-        /// Cria uma nova entrevista e vincula os candidatos informados.
+        /// Cadastra uma nova entrevista, herda automaticamente os gestores da vaga e gera o link do Google Meet quando não informado.
         /// </summary>
         /// <remarks>
-        /// O campo <c>isOnce</c> é calculado automaticamente: <c>true</c> quando há até 1 candidato vinculado e <c>false</c> para entrevistas em grupo (2 ou mais candidatos).
-        /// A data de encerramento deve ser posterior à data de início.
+        /// Valida a existência do processo seletivo, do tipo de entrevista e dos candidatos informados antes de chamar a API do Google.
+        /// Caso o campo <c>linkEntrevista</c> seja enviado nulo ou vazio, o sistema cria o evento no Google Calendar
+        /// e vincula automaticamente o link gerado do Google Meet. Os gestores são herdados da vaga associada ao processo seletivo.
+        ///
+        /// Exemplo de requisição (gerando link automaticamente):
+        ///
+        ///     POST /api/entrevista
+        ///     {
+        ///         "tituloEntrevista": "Entrevista Técnica - Dev Back-end",
+        ///         "dataInicio": "2026-12-05T14:00:00",
+        ///         "dataEncerra": "2026-12-05T15:00:00",
+        ///         "processoSeletivoId": 3,
+        ///         "tipoEntrevistaId": 1,
+        ///         "linkEntrevista": null,
+        ///         "candidatosIds": [12]
+        ///     }
+        ///
         /// </remarks>
-        /// <param name="dto">Dados para criação da entrevista (título, datas, processo seletivo, tipo, link opcional e IDs dos candidatos).</param>
-        /// <returns>Entrevista recém-criada com o cabeçalho Location apontando para o recurso.</returns>
-        /// <response code="201">Entrevista criada com sucesso.</response>
-        /// <response code="400">Dados inválidos, datas inconsistentes ou algum candidato não encontrado.</response>
+        /// <param name="dto">Dados da entrevista, incluindo título, período, vínculos e lista de IDs dos candidatos.</param>
+        /// <returns>Os dados completos da entrevista recém-criada (<see cref="LerEntrevistaDTO"/>), já com gestores e link do Meet.</returns>
+        /// <response code="201">Entrevista cadastrada com sucesso. Retorna o DTO completo da entrevista criada.</response>
+        /// <response code="400">Dados inválidos (título vazio, horários inconsistentes ou IDs de processo seletivo, tipo ou candidatos inexistentes).</response>
+        /// <response code="502">Falha na comunicação com a Google Calendar API ao tentar gerar o link do Google Meet.</response>
         [HttpPost]
         [ProducesResponseType(typeof(LerEntrevistaDTO), StatusCodes.Status201Created)]
-        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(typeof(string), StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(typeof(string), StatusCodes.Status502BadGateway)]
         public async Task<ActionResult<LerEntrevistaDTO>> AdicionarEntrevista([FromBody] CriarEntrevistaDTO dto)
         {
             try
@@ -178,6 +196,63 @@ namespace NextHire_API.Controllers
             catch (DomainException ex)
             {
                 return BadRequest(new { mensagem = ex.Message });
+            }
+
+            catch (GoogleApiException ex)
+            {
+                return StatusCode
+                (StatusCodes.Status502BadGateway, $"erro ao gerar link btw: " +
+                                                  $"{ex.Error?.Message ?? ex.Message}");
+            }
+
+            catch (Google.Apis.Auth.OAuth2.Responses.TokenResponseException ex)
+            {
+                return StatusCode
+                (StatusCodes.Status502BadGateway, $"Agora é erro de OAUTH do token_refresh: " +
+                                                  $"{ex.Error?.ErrorDescription ?? ex.Message}");
+            }
+        }
+        
+        /// <summary>
+        /// Cria um evento no Google Calendar e gera automaticamente um link de reunião no Google Meet.
+        /// </summary>
+        /// <remarks>
+        /// Utiliza a integração OAuth 2.0 com a Google Calendar API para agendar o evento na agenda principal
+        /// configurada nas variáveis de ambiente e retornar a URL da videoconferência gerada.
+        ///
+        /// Exemplo de requisição:
+        ///
+        ///     POST /api/entrevista/gerar-link
+        ///     {
+        ///         "titulo": "Entrevista Técnica - Dev Back-end",
+        ///         "inicio": "2026-12-05T14:00:00",
+        ///         "fim": "2026-12-05T15:00:00"
+        ///     }
+        ///
+        /// Exemplo de resposta (200 OK):
+        ///
+        ///     {
+        ///         "link": "https://meet.google.com/abc-defg-hij"
+        ///     }
+        ///
+        /// </remarks>
+        /// <param name="dto">Objeto contendo o título da entrevista e as datas/horas de início e encerramento.</param>
+        /// <returns>Objeto JSON contendo a propriedade <c>link</c> com a URL gerada do Google Meet.</returns>
+        /// <response code="200">Evento criado no Google Calendar e link do Google Meet retornado com sucesso.</response>
+        /// <response code="400">Dados inválidos (título vazio, data de fim menor ou igual à de início) ou falha de configuração/retorno da integração com o Google.</response>
+        [HttpPost("gerar-link")]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(string), StatusCodes.Status400BadRequest)]
+        public async Task<ActionResult> GerarLink([FromBody] CriarLinkEntrevistaDTO dto)
+        {
+            try
+            {
+                string link = await _service.GerarLink(dto.titulo, dto.inicio, dto.fim);
+                return Ok(link);
+            }
+            catch (DomainException ex)
+            {
+                return BadRequest(ex.Message);
             }
         }
 
@@ -240,6 +315,55 @@ namespace NextHire_API.Controllers
                 return BadRequest(new { mensagem = ex.Message });
             }
         }
+        
+        /// <summary>
+/// Atualiza a lista de gestores (entrevistadores) vinculados a uma entrevista específica.
+/// </summary>
+/// <remarks>
+/// Substitui os gestores atuais da entrevista pelos IDs informados, sem alterar os gestores padrão da vaga
+/// nem afetar entrevistas já realizadas. Indicado para casos de substituição, férias, troca de cargo ou
+/// desligamento de um gestor.
+///
+/// Exemplo de requisição:
+///
+///     PATCH /api/entrevista/5/gestores
+///     {
+///         "gestoresIds": [4, 20]
+///     }
+///
+/// </remarks>
+/// <param name="entrevistaId">ID da entrevista que terá os gestores atualizados.</param>
+/// <param name="dto">Objeto contendo a nova lista de IDs dos gestores a serem vinculados à entrevista.</param>
+/// <returns>Os dados completos e atualizados da entrevista (<see cref="LerEntrevistaDTO"/>).</returns>
+/// <response code="200">Gestores atualizados com sucesso. Retorna a entrevista já com a nova lista de gestores.</response>
+/// <response code="400">A lista de gestores está vazia ou contém IDs inválidos/que não pertencem a usuários do tipo Gestor.</response>
+/// <response code="404">Nenhuma entrevista foi encontrada com o ID informado.</response>
+[HttpPatch("{entrevistaId:int}/gestores")]
+[ProducesResponseType(typeof(LerEntrevistaDTO), StatusCodes.Status200OK)]
+[ProducesResponseType(typeof(string), StatusCodes.Status400BadRequest)]
+[ProducesResponseType(typeof(string), StatusCodes.Status404NotFound)]
+public async Task<ActionResult<LerEntrevistaDTO>> AtualizarGestores(
+    int entrevistaId,
+    [FromBody] AtualizarGestoresEntrevistaDTO dto)
+{
+    try
+    {
+        // Valida os IDs recebidos e substitui os gestores vinculados à entrevista na camada de serviço
+        LerEntrevistaDTO? entrevistaAtualizada = await _service.AtualizarGestores(entrevistaId, dto);
+
+        // Retorna 404 caso o entrevistaId informado não corresponda a nenhum registro
+        if (entrevistaAtualizada == null)
+            return NotFound("Entrevista não encontrada.");
+
+        // Retorna 200 OK com o DTO atualizado contendo os novos gestores
+        return Ok(entrevistaAtualizada);
+    }
+    catch (ArgumentException ex)
+    {
+        // Retorna 400 Bad Request para regras de validação (lista vazia ou IDs que não são gestores)
+        return BadRequest(ex.Message);
+    }
+}
 
         /// <summary>
         /// Remove permanentemente uma entrevista e seus vínculos.

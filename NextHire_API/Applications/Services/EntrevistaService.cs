@@ -14,14 +14,14 @@ public class EntrevistaService
     private readonly IEntrevistaRepository _rep;
     // private readonly IProcessoSeletivoRepository _ProcessoRep;
     private readonly IUsuarioRepository _usuarioRep;
-    //private readonly IGoogleCalendarRepository _googleRep;
+    private readonly IGoogleCalendarRepository _googleRep;
     private readonly ITipoEntrevistaRepository _tipoRep;
-    public EntrevistaService(IEntrevistaRepository rep,  IUsuarioRepository usuarioRep, ITipoEntrevistaRepository tipoRep)//, IGoogleCalendarRepository googleRep)
+    public EntrevistaService(IEntrevistaRepository rep,  IUsuarioRepository usuarioRep, ITipoEntrevistaRepository tipoRep, IGoogleCalendarRepository googleRep)
     {
         _rep = rep;
         // _ProcessoRep = ProcessoRep;
         _usuarioRep = usuarioRep;
-        //_googleRep = googleRep;
+        _googleRep = googleRep;
         _tipoRep = tipoRep;
     }
 
@@ -36,14 +36,16 @@ public class EntrevistaService
 
     }
 
-    //public async Task<string> GerarLink(string titulo, DateTime inicio, DateTime fim)
-    //{
-    //    if (fim <= inicio)
-    //        throw new DomainException("A data/hora de encerramento deve ser posterior à de início.");
+    public async Task<string> GerarLink(string titulo, DateTime inicio, DateTime fim)
+    {
+        if (string.IsNullOrWhiteSpace(titulo))
+            throw new DomainException("O título da entrevista é obrigatório.");
 
-    //    return await _googleRep.gerarURL(titulo, inicio, fim);
+        if (fim <= inicio)
+            throw new DomainException("A data/hora de encerramento deve ser posterior à de início.");
 
-    //}
+        return await _googleRep.gerarURL(titulo, inicio, fim);
+    }
 
     public async Task<List<LerEntrevistaDTO>> BuscarPorTipoEntrevista(string nome)
     {
@@ -116,6 +118,18 @@ public async Task<LerEntrevistaDTO> BuscarPorId(int id)
     return EntrevistaToDTO.LerDTO(entrevista);
 }
 
+private static DateTime NormalizarParaHorarioBrasilia(DateTime data)
+{
+    if (data.Kind == DateTimeKind.Utc)
+    {
+        TimeZoneInfo fusoBr = TimeZoneInfo.FindSystemTimeZoneById("America/Sao_Paulo");
+        DateTime convertido = TimeZoneInfo.ConvertTimeFromUtc(data, fusoBr);
+        return DateTime.SpecifyKind(convertido, DateTimeKind.Unspecified);
+    }
+
+    return DateTime.SpecifyKind(data, DateTimeKind.Unspecified);
+}
+
 public async Task<LerEntrevistaDTO> AdicionarEntrevista(CriarEntrevistaDTO dto)
 {
     if (string.IsNullOrWhiteSpace(dto.tituloEntrevista))
@@ -124,24 +138,37 @@ public async Task<LerEntrevistaDTO> AdicionarEntrevista(CriarEntrevistaDTO dto)
     if (dto.dataEncerra <= dto.dataInicio)
         throw new DomainException("A data/hora de encerramento deve ser posterior à data/hora de início.");
 
-    if (dto.ProcessoSeletivoId <= 0)
+    if (dto.ProcessoSeletivoId <= 0 || !await _rep.ProcessoSeletivoExiste(dto.ProcessoSeletivoId))
         throw new DomainException("Processo seletivo inválido.");
 
-    if (dto.TipoEntrevistaId <= 0)
+    if (dto.TipoEntrevistaId <= 0 || !await _rep.TipoEntrevistaExiste(dto.TipoEntrevistaId))
         throw new DomainException("Tipo de entrevista inválido.");
 
     List<Usuario> candidatosQuery = await _usuarioRep.ListarCandidatos();
-    List<int> candidatosQueryIds = candidatosQuery.Select(c => c.UsuarioId).ToList();
+    // List<int> candidatosQueryIds = candidatosQuery.Select(c => c.UsuarioId).ToList();
 
     List<int> idsUnicos = dto.CandidatosIds?.Distinct().ToList() ?? new List<int>();
 
-    bool existemIdsInvalidos = idsUnicos.Except(candidatosQueryIds).Any();
-    if (existemIdsInvalidos)
+    // bool existemIdsInvalidos = idsUnicos.Except(candidatosQueryIds).Any();
+    // if (existemIdsInvalidos)
+    //     throw new DomainException("Um ou mais candidatos informados não foram encontrados.");
+    
+    int qtdCandidatosValidos = await _rep.ContarCandidatosValidos(idsUnicos);
+    if (qtdCandidatosValidos != idsUnicos.Count)
         throw new DomainException("Um ou mais candidatos informados não foram encontrados.");
+    
+    DateTime inicio = NormalizarParaHorarioBrasilia(dto.dataInicio);
+    DateTime fim = NormalizarParaHorarioBrasilia(dto.dataEncerra);
+    string tituloLimpo = dto.tituloEntrevista.Trim();
 
-    DateTime inicio = DateTime.SpecifyKind(dto.dataInicio, DateTimeKind.Unspecified);
-    DateTime fim = DateTime.SpecifyKind(dto.dataEncerra, DateTimeKind.Unspecified);
+    // Só gera um novo link no Meet se o front-end não tiver enviado um link pronto
+    string linkDaEntrevista = string.IsNullOrWhiteSpace(dto.linkEntrevista)
+        ? await GerarLink(tituloLimpo, inicio, fim)
+        : dto.linkEntrevista.Trim();
 
+    if (string.IsNullOrWhiteSpace(linkDaEntrevista))
+        throw new DomainException("Não foi possível gerar o link da entrevista.");
+    
     Entrevista novaEntrevista = new Entrevista
     {
         NomeEntrevista = dto.tituloEntrevista.Trim(),
@@ -149,12 +176,12 @@ public async Task<LerEntrevistaDTO> AdicionarEntrevista(CriarEntrevistaDTO dto)
         HorarioFim = fim,
         ProcessoSeletivoId = dto.ProcessoSeletivoId,
         TipoEntrevistaId = dto.TipoEntrevistaId,
-        link_entrevista = string.IsNullOrWhiteSpace(dto.linkEntrevista) ? null : dto.linkEntrevista.Trim(),
+        link_entrevista = linkDaEntrevista,
         is_Once = idsUnicos.Count <= 1,
         StatusEntrevista = true
     };
 
-    Entrevista entrevistaSalva = await _rep.AdicionarEntrevista(novaEntrevista, idsUnicos);
+    Entrevista entrevistaSalva = await _rep.AdicionarEntrevista2(novaEntrevista, idsUnicos);
 
     return EntrevistaToDTO.LerDTO(entrevistaSalva);
 }
@@ -166,6 +193,19 @@ public async Task<LerEntrevistaDTO> AtualizarCandidatoNaEntrevista(int entrevist
     Entrevista? entrevistaAtualizada = await _rep.AtualizarCandidatoNaEntrevista(entrevistaId, candidatoId);
     if (entrevistaAtualizada == null)
         throw new DomainException("Entrevista ou candidato não encontrado.");
+
+    return EntrevistaToDTO.LerDTO(entrevistaAtualizada);
+}
+
+public async Task<LerEntrevistaDTO?> AtualizarGestores(int entrevistaId, AtualizarGestoresEntrevistaDTO dto)
+{
+    if (dto.GestoresIds == null || !dto.GestoresIds.Any())
+        throw new DomainException("A entrevista precisa ter pelo menos um gestor.");
+
+    Entrevista? entrevistaAtualizada = await _rep.atualizarGestoresNaEntrevista(entrevistaId, dto.GestoresIds);
+    
+    if (entrevistaAtualizada == null)
+        return null;
 
     return EntrevistaToDTO.LerDTO(entrevistaAtualizada);
 }

@@ -22,7 +22,8 @@ using NextHire_API.Applications.S3;
 using NextHire_API.Applications.Integrations;
 using NextHire_API.Exceptions;
 using NextHire_API.Applications.Auth;
-using Microsoft.EntityFrameworkCore.Diagnostics; // adicione no topo do Program.cs, se necessário
+using Microsoft.EntityFrameworkCore.Diagnostics;
+using NextHire_API.Repositories; // adicione no topo do Program.cs, se necessário
 
 Env.Load();
 System.IdentityModel.Tokens.Jwt.JwtSecurityTokenHandler.DefaultInboundClaimTypeMap.Clear();
@@ -238,6 +239,7 @@ builder.Services.AddScoped<ITipoEntrevistaRepository, TipoEntrevistaRepository>(
 builder.Services.AddScoped<TipoEntrevistaService>();
 
 // Entrevistas
+builder.Services.AddScoped<IGoogleCalendarRepository, GoogleCalendarService>();
 builder.Services.AddScoped<IEntrevistaRepository, EntrevistaRepository>();
 builder.Services.AddScoped<EntrevistaService>();
 

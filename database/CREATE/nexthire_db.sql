@@ -98,6 +98,7 @@ CREATE TABLE IF NOT EXISTS vaga (
     escala_vaga escala_trabalho_enum NOT NULL,
     status_vaga BOOLEAN DEFAULT true,
     cargo VARCHAR NULL,
+    local_endereco VARCHAR NOT NULL,
 
     modelo_trabalho_vaga modelo_trabalho_enum NOT NULL,
     nivel_prioridade_vaga nivel_prioridade_enum NOT NULL,

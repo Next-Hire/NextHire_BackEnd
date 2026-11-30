@@ -33,7 +33,7 @@ namespace NextHire_API.Applications.Convertions
                 cargo = vaga.Cargo,
                 localEndereco = vaga.LocalEndereco,
                 modeloTrabalho = vaga.ModeloTrabalhoVaga.ToString(),
-                escalaTrabalho = vaga.EscalaVaga.ToString(),
+                escalaTrabalho = vaga.EscalaVaga.ToString().TrimStart('_'),
                 habilidades = vaga.HabilidadeVaga?.Select(h => h.Habilidade.Nome).ToList() ?? new(),
                 codHabilidade = vaga.HabilidadeVaga?.Select(h => h.Habilidade.Codigo).ToList() ?? new()
             };

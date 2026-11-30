@@ -20,12 +20,14 @@ namespace NextHire_API.Applications.Services
             {
                 AreaOcupacaoId = areaOcupacao.AreaOcupacaoId,
                 Nome = areaOcupacao.Nome,
+                VagasPorArea = areaOcupacao.SetorOcupacao.Sum(s => s.Vaga.Count())
             };
         }
 
         public List<ListarAreaOcupacaoDto> Listar()
         {
-            return _repository.Listar().ToList();
+            List<AreaOcupacao> areasBuscadas = _repository.Listar();
+            return areasBuscadas.Select(a => lerDto(a)).ToList();
         }
 
         public ListarAreaOcupacaoDto ListarPorID(int id)
@@ -38,6 +40,18 @@ namespace NextHire_API.Applications.Services
             }
 
             return lerDto(area);
+        }
+      
+        public List<ListarAreaOcupacaoDto> ListarPorEmpresaId(int empresaId)
+        {
+            List<AreaOcupacao> areasBuscadas = _repository.ListarPorEmpresaId(empresaId);
+
+            if (areasBuscadas == null)
+            {
+                throw new DomainException("Area de Ocupação não encontrado.");
+            }
+
+            return areasBuscadas.Select(a => lerDto(a)).ToList();
         }
 
         public ListarAreaOcupacaoDto ListarPorNome(string nome)

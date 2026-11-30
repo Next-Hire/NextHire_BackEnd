@@ -3,7 +3,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Swashbuckle.AspNetCore.Annotations;
 using NextHire_API.Applications.Services;
-using NextHire_API.DTOs.Setor_OcupacaoDTOs;
+using NextHire_API.DTOs.SetorOcupacaoDTOs;
 using NextHire_API.Exceptions;
 
 namespace NextHire_API.Controllers
@@ -11,23 +11,23 @@ namespace NextHire_API.Controllers
     /// <summary>Endpoints de gerenciamento de setores de ocupação dentro das áreas de uma empresa.</summary>
     [Route("api/v1/[controller]")]
     [ApiController]
-    public class Setor_OcupacaoController : ControllerBase
+    public class SetorOcupacaoController : ControllerBase
     {
-        private readonly Setor_OcupacaoService _service;
-        public Setor_OcupacaoController(Setor_OcupacaoService service) => _service = service;
+        private readonly SetorOcupacaoService _service;
+        public SetorOcupacaoController(SetorOcupacaoService service) => _service = service;
 
         /// <summary>Lista todos os setores de ocupação cadastrados.</summary>
         /// <returns>Lista completa de setores de ocupação.</returns>
         [HttpGet]
         [AllowAnonymous]
         [SwaggerOperation(Summary = "Lista todos os setores de ocupação", Description = "Retorna todos os setores de ocupação cadastrados no sistema.")]
-        [SwaggerResponse(200, "Setores listados com sucesso.", typeof(List<LerSetor_OcupacaoDTO2>))]
+        [SwaggerResponse(200, "Setores listados com sucesso.", typeof(List<LerSetorOcupacaoDTO2>))]
         [SwaggerResponse(404, "Nenhum setor de ocupação cadastrado.")]
-        public async Task<ActionResult<IEnumerable<LerSetor_OcupacaoDTO2?>>> Listar()
+        public async Task<ActionResult<IEnumerable<LerSetorOcupacaoDTO2?>>> Listar()
         {
             try
             {
-                IEnumerable<LerSetor_OcupacaoDTO2> listaSetores = await _service.Listar();
+                IEnumerable<LerSetorOcupacaoDTO2> listaSetores = await _service.Listar();
                 if (listaSetores == null || !listaSetores.Any())
                     return NotFound(listaSetores);
 
@@ -45,13 +45,13 @@ namespace NextHire_API.Controllers
         [HttpGet("BuscarPorId/{setorId}")]
         [AllowAnonymous]
         [SwaggerOperation(Summary = "Busca um setor de ocupação pelo ID", Description = "Retorna os dados do setor de ocupação correspondente ao ID informado.")]
-        [SwaggerResponse(200, "Setor de ocupação encontrado.", typeof(LerSetor_OcupacaoDTO2))]
+        [SwaggerResponse(200, "Setor de ocupação encontrado.", typeof(LerSetorOcupacaoDTO2))]
         [SwaggerResponse(404, "Setor de ocupação não encontrado.")]
-        public async Task<ActionResult<LerSetor_OcupacaoDTO2?>> ObterSetorPorId(int setorId)
+        public async Task<ActionResult<LerSetorOcupacaoDTO2?>> ObterSetorPorId(int setorId)
         {
             try
             {
-                LerSetor_OcupacaoDTO2 setor = await _service.ObterSetorPorId(setorId);
+                LerSetorOcupacaoDTO2 setor = await _service.ObterSetorPorId(setorId);
                 return Ok(setor);
             }
             catch (DomainException ex)
@@ -66,13 +66,13 @@ namespace NextHire_API.Controllers
         [HttpGet("BuscarPorNome/{setorNome}")]
         [AllowAnonymous]
         [SwaggerOperation(Summary = "Busca um setor de ocupação pelo nome", Description = "Retorna os dados do setor de ocupação correspondente ao nome informado.")]
-        [SwaggerResponse(200, "Setor de ocupação encontrado.", typeof(LerSetor_OcupacaoDTO2))]
+        [SwaggerResponse(200, "Setor de ocupação encontrado.", typeof(LerSetorOcupacaoDTO2))]
         [SwaggerResponse(404, "Setor de ocupação não encontrado.")]
-        public async Task<ActionResult<LerSetor_OcupacaoDTO2?>> ObterSetorNome(string setorNome)
+        public async Task<ActionResult<LerSetorOcupacaoDTO2?>> ObterSetorNome(string setorNome)
         {
             try
             {
-                LerSetor_OcupacaoDTO2 setor = await _service.ObterSetorNome(setorNome);
+                LerSetorOcupacaoDTO2 setor = await _service.ObterSetorNome(setorNome);
                 return Ok(setor);
             }
             catch (DomainException ex)
@@ -88,13 +88,13 @@ namespace NextHire_API.Controllers
         [HttpGet("BuscarPorArea/{areaId}")]
         [AllowAnonymous]
         [SwaggerOperation(Summary = "Busca o setor de ocupação de uma área", Description = "Retorna o setor de ocupação vinculado à área informada, com filtro opcional pelo nome da área.")]
-        [SwaggerResponse(200, "Setor de ocupação encontrado.", typeof(LerSetor_OcupacaoDTO2))]
+        [SwaggerResponse(200, "Setor de ocupação encontrado.", typeof(LerSetorOcupacaoDTO2))]
         [SwaggerResponse(404, "Setor de ocupação não encontrado para a área informada.")]
-        public async Task<ActionResult<LerSetor_OcupacaoDTO2?>> ObterSetorPorArea(int areaId, [FromQuery] string? nomeArea)
+        public async Task<ActionResult<LerSetorOcupacaoDTO2?>> ObterSetorPorArea(int areaId, [FromQuery] string? nomeArea)
         {
             try
             {
-                LerSetor_OcupacaoDTO2 setor = await _service.ObterSetorPorArea(areaId, nomeArea);
+                LerSetorOcupacaoDTO2 setor = await _service.ObterSetorPorArea(areaId, nomeArea);
                 return Ok(setor);
             }
             catch (DomainException ex)
@@ -112,9 +112,9 @@ namespace NextHire_API.Controllers
         [HttpGet("ListarPorEmpresaEArea")]
         [AllowAnonymous]
         [SwaggerOperation(Summary = "Lista setores por empresa e área", Description = "Retorna os setores de ocupação da empresa informada, filtrados pelos dados de área recebidos por query.")]
-        [SwaggerResponse(200, "Setores listados com sucesso.", typeof(List<LerSetor_OcupacaoDTO2>))]
+        [SwaggerResponse(200, "Setores listados com sucesso.", typeof(List<LerSetorOcupacaoDTO2>))]
         [SwaggerResponse(404, "Nenhum setor de ocupação encontrado para a empresa e área informadas.")]
-        public async Task<ActionResult<IEnumerable<LerSetor_OcupacaoDTO2?>>> ObterListagemSetoresPorEmpresaEPorArea(
+        public async Task<ActionResult<IEnumerable<LerSetorOcupacaoDTO2?>>> ObterListagemSetoresPorEmpresaEPorArea(
             [FromQuery] int empresaId, 
             [FromQuery] string? empresaNome, 
             [FromQuery] string? nomeArea, 
@@ -122,7 +122,7 @@ namespace NextHire_API.Controllers
         {
             try
             {
-                IEnumerable<LerSetor_OcupacaoDTO2?> listaSetores = await _service.ObterListagemSetoresPorEmpresaEPorArea(empresaId, empresaNome, nomeArea, areaId);
+                IEnumerable<LerSetorOcupacaoDTO2?> listaSetores = await _service.ObterListagemSetoresPorEmpresaEPorArea(empresaId, empresaNome, nomeArea, areaId);
                 return Ok(listaSetores);
             }
             catch (DomainException ex)
@@ -138,15 +138,15 @@ namespace NextHire_API.Controllers
         [HttpGet("BuscarPorEmpresa")]
         [AllowAnonymous]
         [SwaggerOperation(Summary = "Lista os setores de ocupação de uma empresa", Description = "Retorna todos os setores de ocupação vinculados à empresa informada, com filtro opcional pelo nome da empresa.")]
-        [SwaggerResponse(200, "Setores listados com sucesso.", typeof(List<LerSetor_OcupacaoDTO2>))]
+        [SwaggerResponse(200, "Setores listados com sucesso.", typeof(List<LerSetorOcupacaoDTO2>))]
         [SwaggerResponse(404, "Nenhum setor de ocupação encontrado para a empresa informada.")]
-        public async Task<ActionResult<IEnumerable<LerSetor_OcupacaoDTO2?>>> ObterSetoresPorEmpresa(
+        public async Task<ActionResult<IEnumerable<LerSetorOcupacaoDTO2?>>> ObterSetoresPorEmpresa(
             [FromQuery] int empresaId, 
             [FromQuery] string? nomeEmpresa)
         {
             try
             {
-                IEnumerable<LerSetor_OcupacaoDTO2> listaSetores = await _service.ObterSetoresPorEmpresa(empresaId, nomeEmpresa);
+                IEnumerable<LerSetorOcupacaoDTO2> listaSetores = await _service.ObterSetoresPorEmpresa(empresaId, nomeEmpresa);
                 return Ok(listaSetores);
             }
             catch (DomainException ex)
@@ -161,13 +161,13 @@ namespace NextHire_API.Controllers
         [HttpPost]
         [Authorize(Roles = "AnalistaRh,Adm")]
         [SwaggerOperation(Summary = "Cadastra um novo setor de ocupação", Description = "Cria um setor de ocupação e retorna os dados do setor criado. Requer perfil de Analista de RH ou Adm.")]
-        [SwaggerResponse(200, "Setor de ocupação cadastrado com sucesso.", typeof(CriarSetor_OcupacaoDTO))]
+        [SwaggerResponse(200, "Setor de ocupação cadastrado com sucesso.", typeof(CriarSetorOcupacaoDTO))]
         [SwaggerResponse(400, "Dados inválidos ou erro ao cadastrar o setor de ocupação.")]
-        public async Task<ActionResult<CriarSetor_OcupacaoDTO>> Adicionar([FromBody] CriarSetor_OcupacaoDTO criarDTO)
+        public async Task<ActionResult<CriarSetorOcupacaoDTO>> Adicionar([FromBody] CriarSetorOcupacaoDTO criarDTO)
         {
             try
             {
-                CriarSetor_OcupacaoDTO setorCriado = await _service.Adicionar(criarDTO);
+                CriarSetorOcupacaoDTO setorCriado = await _service.Adicionar(criarDTO);
                 return Ok(setorCriado);
             }
             catch (DomainException ex)
@@ -180,12 +180,12 @@ namespace NextHire_API.Controllers
         /// <param name="setorId">ID do setor de ocupação a ser atualizado.</param>
         /// <param name="atualizarDTO">Novos dados do setor de ocupação.</param>
         /// <returns>Dados do setor de ocupação atualizado.</returns>
-        [HttpPut("Atualizar/{setorId}")]
+        [HttpPatch("Atualizar/{setorId}")]
         [Authorize(Roles = "AnalistaRh,Adm")]
         [SwaggerOperation(Summary = "Atualiza um setor de ocupação", Description = "Substitui os dados do setor de ocupação informado e retorna o setor atualizado. Requer perfil de Analista de RH ou Adm.")]
-        [SwaggerResponse(200, "Setor de ocupação atualizado com sucesso.", typeof(AtualizarSetor_OcupacaoDTO))]
+        [SwaggerResponse(200, "Setor de ocupação atualizado com sucesso.", typeof(AtualizarSetorOcupacaoDTO))]
         [SwaggerResponse(400, "Dados inválidos, setor inexistente ou erro ao atualizar.")]
-        public async Task<ActionResult<AtualizarSetor_OcupacaoDTO>> Atualizar(int setorId, [FromBody] AtualizarSetor_OcupacaoDTO atualizarDTO)
+        public async Task<ActionResult<AtualizarSetorOcupacaoDTO>> Atualizar(int setorId, [FromBody] AtualizarSetorOcupacaoDTO atualizarDTO)
         {
             try
             {
@@ -208,9 +208,9 @@ namespace NextHire_API.Controllers
         [HttpDelete]
         [Authorize(Roles = "AnalistaRh,Adm")]
         [SwaggerOperation(Summary = "Remove um setor de ocupação", Description = "Exclui o setor de ocupação informado, identificado pelos dados de setor, área e empresa recebidos por query, e retorna o setor removido. Requer perfil de Analista de RH ou Adm.")]
-        [SwaggerResponse(200, "Setor de ocupação removido com sucesso.", typeof(LerSetor_OcupacaoDTO2))]
+        [SwaggerResponse(200, "Setor de ocupação removido com sucesso.", typeof(LerSetorOcupacaoDTO2))]
         [SwaggerResponse(400, "Setor de ocupação não encontrado ou erro ao remover.")]
-        public async Task<ActionResult<LerSetor_OcupacaoDTO2>> RemoverSetor(
+        public async Task<ActionResult<LerSetorOcupacaoDTO2>> RemoverSetor(
             int setorId, 
             [FromQuery] int areaId, 
             [FromQuery] int empresaId, 
@@ -219,7 +219,7 @@ namespace NextHire_API.Controllers
         {
             try
             {
-                LerSetor_OcupacaoDTO2? setorRemovido = await _service.RemoverSetor(setorId, areaId, empresaId, nomeEmpresa, nomeArea);
+                LerSetorOcupacaoDTO2? setorRemovido = await _service.RemoverSetor(setorId, areaId, empresaId, nomeEmpresa, nomeArea);
                 return Ok(setorRemovido);
             }
             catch (DomainException ex)

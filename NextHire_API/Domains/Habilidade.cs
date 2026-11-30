@@ -16,6 +16,6 @@ public partial class Habilidade
 
     public virtual ICollection<HabilidadeCandidato> HabilidadeCandidato { get; set; } = new List<HabilidadeCandidato>();
 
-    public virtual ICollection<Vaga> Vaga { get; set; } = new List<Vaga>();
+    public virtual ICollection<HabilidadeVaga> HabilidadeVaga { get; set; } = new List<HabilidadeVaga>();
 
 }

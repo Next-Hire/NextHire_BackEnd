@@ -13,19 +13,44 @@ namespace NextHire_API.Interfaces
             => await _ctx.Entrevista
                 .AsNoTracking()
                 .Include(varAux => varAux.Comentario)
-            .Where(varAux => varAux.HorarioInicio >= DateTime.Now)
+                .Include(varAux => varAux.TipoEntrevista)
+                .Include(varAux => varAux.Candidato)
+                    .ThenInclude(varAux => varAux.InformacaoCandidato)
             .OrderBy(varAux => varAux.HorarioInicio)
             .ToListAsync();
 
-
+        public async Task<List<Entrevista>> ListarPorTipo(string tipoEntrevista)
+            => await _ctx.Entrevista
+                    .AsNoTracking()
+                    .Include(varAux => varAux.Candidato)
+                        .ThenInclude(c => c.InformacaoCandidato)
+                    .Include(varAux => varAux.TipoEntrevista)
+                    .Where(varAux => varAux.TipoEntrevista.Nome == tipoEntrevista)
+                    .ToListAsync();
+        public async Task<Entrevista?> BuscarPorTipo(string tipoEntrevista)
+            => await _ctx.Entrevista
+                    .AsNoTracking()
+                    .Include(varAux => varAux.Candidato)
+                        .ThenInclude(c => c.InformacaoCandidato)
+                    .Include(varAux => varAux.Comentario)
+                    .Include(varAux => varAux.TipoEntrevista)
+                    .FirstOrDefaultAsync(varAux => varAux.TipoEntrevista.Nome == tipoEntrevista);
+                    
         public async Task<List<Entrevista>> EntrevistasHoje(DateTime data)
             {
             DateTime inicioDoDia = data.Date;
             DateTime fimDoDia = inicioDoDia.AddDays(1);
+            /*
+             DateTime inicioDoDia = DateTime.SpecifyKind(data.Date, DateTimeKind.Unspecified);
+               DateTime fimDoDia = inicioDoDia.AddDays(1);
+             */
 
             List<Entrevista> entrevistasHoje = await _ctx.Entrevista
             .AsNoTracking()
+            .Include(varAux => varAux.TipoEntrevista)
             .Include(varAux => varAux.Comentario)
+            .Include(varAux => varAux.Candidato)
+                .ThenInclude(c => c.InformacaoCandidato)
             .Where(varAux => varAux.HorarioInicio >= inicioDoDia && varAux.HorarioInicio < fimDoDia)
             .OrderBy(varAux => varAux.HorarioInicio)
             .ToListAsync();
@@ -40,9 +65,11 @@ namespace NextHire_API.Interfaces
             List<Entrevista> entrevistaQuery = await _ctx.Entrevista
              .AsNoTracking()
              .Include(varAux => varAux.Comentario)
+             .Include(varAux => varAux.TipoEntrevista)
              .Include(varAux => varAux.Candidato)
                  .ThenInclude(varAux => varAux.InformacaoCandidato)
-             .Where(varAux => varAux.HorarioInicio >= DateTime.UtcNow && varAux.Candidato.Any(varAux => varAux.UsuarioId == candidatoId))
+             .Where(varAux => //varAux.HorarioInicio >= DateTime.UtcNow && 
+                              varAux.Candidato.Any(varAux => varAux.UsuarioId == candidatoId))
            .OrderBy(varAux => varAux.HorarioInicio)
            .ToListAsync();
 
@@ -51,7 +78,14 @@ namespace NextHire_API.Interfaces
 
 
         public async Task<Entrevista?> BuscarPorId(int id)
-            => await _ctx.Entrevista.FindAsync(id);
+            => await _ctx.Entrevista
+                .Include(varAux => varAux.Comentario)
+                .Include(varAux => varAux.TipoEntrevista)
+                .Include(varAux => varAux.Candidato)
+                    .ThenInclude(varAux => varAux.InformacaoCandidato)
+                .OrderBy(varAux => varAux.HorarioInicio)
+                .FirstOrDefaultAsync(varAux => varAux.EntrevistaId == id);
+        
 
         public async Task<Entrevista> AdicionarEntrevista(Entrevista entr, List<int> candidatosIds)
         {
@@ -67,6 +101,8 @@ namespace NextHire_API.Interfaces
                     entr.Candidato.Add(candidato);
                 }
             }
+            
+            
 
             await _ctx.Entrevista.AddAsync(entr);
             await _ctx.SaveChangesAsync();
@@ -75,9 +111,16 @@ namespace NextHire_API.Interfaces
         }
 
 
+
+
         public async Task<Entrevista> AtualizarCandidatoNaEntrevista(int entrevistaId, int candidatoId)
         {
-            Entrevista? entrQuery = await _ctx.Entrevista.FindAsync(entrevistaId);
+            Entrevista? entrQuery = await _ctx.Entrevista
+                .Include(e => e.TipoEntrevista)
+                .Include(e => e.Comentario)
+                .Include(e => e.Candidato)
+                .ThenInclude(c => c.InformacaoCandidato)
+                .FirstOrDefaultAsync(e => e.EntrevistaId == entrevistaId);
 
             Usuario? usuarioQuery = await _ctx.Usuario
                                     .Where(varAux => varAux.TipoUsuario == TipoUsuarioEnum.Candidato)
@@ -88,6 +131,7 @@ namespace NextHire_API.Interfaces
 
             entrQuery.Candidato.Clear();
             entrQuery.Candidato.Add(usuarioQuery);
+            entrQuery.IsOnlyOne = entrQuery.Candidato.Count <= 1;
 
             await _ctx.SaveChangesAsync();
 
@@ -99,6 +143,8 @@ namespace NextHire_API.Interfaces
         public async Task<Entrevista?> AtualizarDataDaEntrevista(int entrevistaId, DateTime? dataInicio, DateTime? dataFinal)
         {
             Entrevista? entrQuery = await _ctx.Entrevista
+                .Include(varAux => varAux.TipoEntrevista)
+                .Include(varAux => varAux.Comentario)
                 .Include(e => e.Candidato)
                 .ThenInclude(c => c.InformacaoCandidato)
                 .FirstOrDefaultAsync(e => e.EntrevistaId == entrevistaId);
@@ -113,7 +159,7 @@ namespace NextHire_API.Interfaces
                 entrQuery.HorarioFim = dataFinal.Value;
 
             // Se HorarioInicio for DateTime? (nullable), use .GetValueOrDefault() ou .Value:
-            DateTime inicioEfetivo = entrQuery.HorarioInicio;
+            DateTime inicioEfetivo = (DateTime)entrQuery.HorarioInicio;
             if (entrQuery.HorarioFim <= inicioEfetivo)
                 return null;
 
@@ -124,12 +170,29 @@ namespace NextHire_API.Interfaces
 
         public async Task<Entrevista> RemoverEntrevista(int id)
         {
-            Entrevista? entrQuery = await _ctx.Entrevista.FindAsync(id);
+            Entrevista? entrQuery = await _ctx.Entrevista
+                .Include(e => e.TipoEntrevista)
+                .Include(e => e.Comentario)
+                .Include(e => e.Candidato)
+                .ThenInclude(c => c.InformacaoCandidato)
+                .FirstOrDefaultAsync(e => e.EntrevistaId == id);
             if (entrQuery == null)
                 return null;
 
-            _ctx.Entrevista.Remove(entrQuery);
-            await _ctx.SaveChangesAsync();
+            // Guarda uma cópia dos candidatos se quiser retorná-los no DTO após limpar o vínculo
+            // var candidatosAntes = entrQuery.Candidato.ToList();
+            //
+            // entrQuery.Candidato.Clear();
+            // entrQuery.Gestor.Clear();
+            // _ctx.Comentario.RemoveRange(entrQuery.Comentario);
+            // _ctx.Entrevista.Remove(entrQuery);
+            //
+            // await _ctx.SaveChangesAsync();
+            //
+            // foreach (var c in candidatosAntes)
+            //     entrQuery.Candidato.Add(c);
+
+            entrQuery.StatusEntrevista = false;
 
             return entrQuery;
 
@@ -140,6 +203,9 @@ namespace NextHire_API.Interfaces
             List<Entrevista> entrevistasAtivas = await _ctx.Entrevista
                 .AsNoTracking()
                 .Include(varAux => varAux.Comentario)
+                .Include(varAux => varAux.TipoEntrevista)
+                .Include(varAux => varAux.Candidato)
+                .ThenInclude(c => c.InformacaoCandidato)
             .Where(varAux => varAux.StatusEntrevista == status)
             .OrderBy(varAux => varAux.HorarioInicio)
             .ToListAsync();

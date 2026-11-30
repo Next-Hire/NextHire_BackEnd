@@ -29,20 +29,25 @@ namespace NextHire_API.Repository
             => await OrdemImportancia(_context.Vaga
                 .Include(v => v.AnalistaRhNavigation)
                 .Include(v => v.Empresa))
+                .Include(v => v.Setor)
+                    .ThenInclude(s => s.AreaOcupacao)
                 .ToListAsync();
 
         public async Task<List<Vaga>> ListarPorEmpresaId(int empresaId)
             => await OrdemImportancia(_context.Vaga
                 .Include(v => v.Empresa)
                 .Include(v => v.AnalistaRhNavigation)
+                .Include(v => v.Setor)
+                    .ThenInclude(s => s.AreaOcupacao)
                 .Where(v => v.EmpresaId == empresaId))
                 .ToListAsync();
-                
+
         public async Task<List<Vaga>> ListarPorSetorId(int setorId)
             => await OrdemImportancia(_context.Vaga
                 .Include(v => v.Empresa)
                 .Include(v => v.AnalistaRhNavigation)
                 .Include(v => v.Setor)
+                    .ThenInclude(s => s.AreaOcupacao)
                 .Where(v => v.SetorId == setorId))
                 .ToListAsync();
 
@@ -50,6 +55,8 @@ namespace NextHire_API.Repository
             => await _context.Vaga
                 .Include(v => v.Empresa)
                 .Include(v => v.AnalistaRhNavigation)
+                .Include(v => v.Setor)
+                    .ThenInclude(s => s.AreaOcupacao)
                 .FirstOrDefaultAsync(v => v.VagaId == vagaId)
                     ?? throw new DomainException("Vaga não encontrada.");
 
@@ -57,6 +64,8 @@ namespace NextHire_API.Repository
             => await OrdemImportancia(_context.Vaga
                 .Include(v => v.Empresa)
                 .Include(v => v.AnalistaRhNavigation)
+                .Include(v => v.Setor)
+                    .ThenInclude(s => s.AreaOcupacao)
                 .Where(v => v.Titulo.Contains(titulo)))
                 .ToListAsync();
 
@@ -64,6 +73,8 @@ namespace NextHire_API.Repository
             => await OrdemImportancia(_context.Vaga
                 .Include(v => v.Empresa)
                 .Include(v => v.AnalistaRhNavigation)
+                .Include(v => v.Setor)
+                    .ThenInclude(s => s.AreaOcupacao)
                 .Where(v => v.StatusVaga == status))
                 .ToListAsync();
 

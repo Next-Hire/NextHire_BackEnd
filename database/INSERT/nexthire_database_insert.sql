@@ -41,16 +41,17 @@ DO $$
 DECLARE t text;
 BEGIN
     FOREACH t IN ARRAY ARRAY[
+        'avaliacao_agente',
         'curriculo_vaga', 'candidato_vaga',
         'curriculo_candidato', 'avaliacao_habilidade', 'comentario',
-        'candidato_entrevista', 'entrevistador_entrevista', 'entrevista',
+        'candidato_entrevista', 'entrevistador_entrevista', 'entrevista', 'tipo_entrevista',
         'candidato_processo_seletivo', 'processo_seletivo',
         'candidato_questao', 'alternativa', 'questao',
         'habilidade_candidato', 'habilidade_vaga', 'habilidade',
         'gestor_vaga', 'vaga',
         'gestor_setor', 'setor_ocupacao',
         'usuario_area', 'area_ocupacao',
-        'empresa_funcionario', 'anotacao', 'informacao_candidato',
+        'empresa_funcionario', 'anotacao', 'experiencia_profissional', 'informacao_candidato',
         'usuario', 'empresa'
     ]
     LOOP
@@ -86,96 +87,96 @@ INSERT INTO empresa (empresa_id, nome, status_empresa) VALUES
 -- ─── USUÁRIOS ──────────────────────────────────────────────────────────────
 -- senha de TODOS: "123" (hash Argon2id, salt único por usuário)
 INSERT INTO usuario
-(usuario_id, nome, email, senha, primeiro_acesso, status_usuario, tipo_usuario)
+(usuario_id, nome, email, senha, primeiro_acesso, status_usuario, is_oauth, tipo_usuario)
 VALUES
 (1, 'Administrador NextHire', 'admin@nexthire.com',
  '$argon2id$v=19$m=19456,t=2,p=1$40o4/uZ6PxatwMEcx1Y7/g$WBTmXs/9qbpz24VGOzd0Wr2eoiNWjTKv+wFi5XprgUQ',
- FALSE, TRUE, 'adm'),
+ FALSE, TRUE, FALSE, 'adm'),
 (2, 'Mariana Costa', 'mariana@technova.com',
  '$argon2id$v=19$m=19456,t=2,p=1$h8HC16pxUPC+jo+ecCpK1Q$kEaeTDVIZOgVuQHf077PbZ+mLkN9wVdnyl9FHbpYkoY',
- FALSE, TRUE, 'analista_rh'),
+ FALSE, TRUE, FALSE, 'analista_rh'),
 (3, 'Rafael Almeida', 'rafael@technova.com',
  '$argon2id$v=19$m=19456,t=2,p=1$oKdo6GPvhwNDSHJ21LriOA$JqZfJWJwOjjxkUM5XrIZUS6LXOQBAKlbHkBrU8z277c',
- FALSE, TRUE, 'gestor'),
+ FALSE, TRUE, FALSE, 'gestor'),
 (4, 'Fernanda Lima', 'fernanda@inovasaude.com',
  '$argon2id$v=19$m=19456,t=2,p=1$u9HsUohUreJgcyaWIGwmkA$nMkquLqY6LAfIXbGpHlHv4FYHGOg6u53yOU91/1c7ZA',
- FALSE, TRUE, 'gestor'),
+ FALSE, TRUE, FALSE, 'gestor'),
 (5, 'Ana Beatriz Souza', 'ana@email.com',
  '$argon2id$v=19$m=19456,t=2,p=1$l+UMPh+QFnyl7rCKyM0KLQ$M6beWKZIv54zjI3vG72RC5w8O4BYRzMDoLry8zHtsRs',
- FALSE, TRUE, 'candidato'),
+ FALSE, TRUE, FALSE, 'candidato'),
 (6, 'Bruno Martins', 'bruno@email.com',
  '$argon2id$v=19$m=19456,t=2,p=1$vcUJASVyIBizc/76N0TITw$FONTwH7i29ZfmlteckAeBX7dUoLJmjm+hlipAwCRCHE',
- FALSE, TRUE, 'candidato'),
+ FALSE, TRUE, FALSE, 'candidato'),
 (7, 'Carla Oliveira', 'carla@email.com',
  '$argon2id$v=19$m=19456,t=2,p=1$wwMY4QvEnk5t+hDBmsvq/w$RcDdpk9kKhOTyW/ub0q4WqnG2lvj69m8Rha3tm3LxLQ',
- FALSE, TRUE, 'candidato'),
+ FALSE, TRUE, FALSE, 'candidato'),
 (8, 'Diego Santos', 'diego@email.com',
  '$argon2id$v=19$m=19456,t=2,p=1$jxCi9z3syfaqOkrKw8FqNQ$b7qrT6N3U1Kyn07PtHkEZXa6fsXuhclllr8ltf/ZZ7A',
- FALSE, TRUE, 'candidato'),
+ FALSE, TRUE, FALSE, 'candidato'),
 (9, 'Juliana Ribeiro', 'juliana@inovasaude.com',
  '$argon2id$v=19$m=19456,t=2,p=1$L3duIDOMxlmU2qTQFZMGbg$Zyoa4GyPCob8IL4swievG9Lx4NkQaNrvv3dXL9QOIZ4',
- FALSE, TRUE, 'analista_rh'),
+ FALSE, TRUE, FALSE, 'analista_rh'),
 -- Contas demo por perfil (senha "123" para todas)
 (10, 'Kaue Candidato', 'kauecandidato@email.com',
  '$argon2id$v=19$m=19456,t=2,p=1$WWJibDhTMnBZV2xZTzlKSg$hZ9hkQf2z4/XpJMAUU5rgFTRNnSf49lomylOSUlbJ1E',
- FALSE, TRUE, 'candidato'),
+ FALSE, TRUE, FALSE, 'candidato'),
 (11, 'Nicollas Candidato', 'nicollascandidato@email.com',
  '$argon2id$v=19$m=19456,t=2,p=1$cU1qVTZoM09TZzVCNnBRTw$BVMvXHLBke/kqlPtSmgtRjKRosv327iSCtVI/sZjvkw',
- FALSE, TRUE, 'candidato'),
+ FALSE, TRUE, FALSE, 'candidato'),
 (12, 'Vitor Candidato', 'vitorcandidato@email.com',
  '$argon2id$v=19$m=19456,t=2,p=1$NEtWcHA4TTVkZnpSRTVYbg$/Uu8tq5TFnAvO0rghZ372B8Po1jPLauz6g0DV4nSw9g',
- FALSE, TRUE, 'candidato'),
+ FALSE, TRUE, FALSE, 'candidato'),
 (13, 'Catarina Candidata', 'catarinacandidata@email.com',
  '$argon2id$v=19$m=19456,t=2,p=1$cVhPODhUU0Z1WnVjd05Zeg$P3S6n5CUzC89rcRguG7z3gxng2XZasAr49PB8ldTP20',
- FALSE, TRUE, 'candidato'),
+ FALSE, TRUE, FALSE, 'candidato'),
 (14, 'Mayara Candidata', 'mayaracandidata@email.com',
  '$argon2id$v=19$m=19456,t=2,p=1$dElINzc5cXdabjFQM012cA$kh8lp0mnjZULGnc69Cvu6iiB2QKcrO6mn340a3w3bak',
- FALSE, TRUE, 'candidato'),
+ FALSE, TRUE, FALSE, 'candidato'),
 (15, 'Kaue Adm', 'kaueadm@email.com',
  '$argon2id$v=19$m=19456,t=2,p=1$UldFQmJuVlBvd2RWbFMxNQ$c0ydnRIODWVqQuX6z/C1XeExQ1NcGX8rhoQ4CbziUw8',
- FALSE, TRUE, 'adm'),
+ FALSE, TRUE, FALSE, 'adm'),
 (16, 'Nicollas Adm', 'nicollasadm@email.com',
  '$argon2id$v=19$m=19456,t=2,p=1$WkdOYU5yN1ZibXh5bGRxbA$fdeiB3J8dQjhRt2S8sjo+pDCYx0b4cN+E8fqGvjfmb0',
- FALSE, TRUE, 'adm'),
+ FALSE, TRUE, FALSE, 'adm'),
 (17, 'Vitor Adm', 'vitoradm@email.com',
  '$argon2id$v=19$m=19456,t=2,p=1$akU5ZFI5dTU5Z3hySG5uOA$D+SjUtStR/VNHQXpfm7z5m57R79Nkve16rd9MbyyKt4',
- FALSE, TRUE, 'adm'),
+ FALSE, TRUE, FALSE, 'adm'),
 (18, 'Catarina Adm', 'catarinaadm@email.com',
  '$argon2id$v=19$m=19456,t=2,p=1$MVY2eUFtbGQ5eXFTMjVZTg$kJ5sY7qsYOMDezTBgfVOy4dxgr4BWhZ003MxmyaKKbo',
- FALSE, TRUE, 'adm'),
+ FALSE, TRUE, FALSE, 'adm'),
 (19, 'Mayara Adm', 'mayaraadm@email.com',
  '$argon2id$v=19$m=19456,t=2,p=1$VGxRNFY0NFljVk5FZDRLcQ$DPejqCjpvgqf8uBGHjGywVNbmaP+u6Mcaym1Vdaqrdo',
- FALSE, TRUE, 'adm'),
+ FALSE, TRUE, FALSE, 'adm'),
 (20, 'Kaue Gestor', 'kauegestor@email.com',
  '$argon2id$v=19$m=19456,t=2,p=1$WXdtN0libGhuaVhlQjVOeg$Z6DIkuGjpYWgFQEhze/Gecs+1P1q91keBdLWp6rpR0E',
- FALSE, TRUE, 'gestor'),
+ FALSE, TRUE, FALSE, 'gestor'),
 (21, 'Nicollas Gestor', 'nicollasgestor@email.com',
  '$argon2id$v=19$m=19456,t=2,p=1$Mm1jMElKQVV5RndFM1VjUQ$Cs19Hcce+fkNN4hazomKQJABULLNIZjoevKiWnPZyaE',
- FALSE, TRUE, 'gestor'),
+ FALSE, TRUE, FALSE, 'gestor'),
 (22, 'Vitor Gestor', 'vitorgestor@email.com',
  '$argon2id$v=19$m=19456,t=2,p=1$TzBmeTJJd0I3UFpKcEhFcA$XljCEX4jSKM1R9PmoFWPSeQaSAiZ4zXH7fuyLjgRZ9A',
- FALSE, TRUE, 'gestor'),
+ FALSE, TRUE, FALSE, 'gestor'),
 (23, 'Catarina Gestora', 'catarinagestora@email.com',
  '$argon2id$v=19$m=19456,t=2,p=1$UnNIak9hSWdkNXowUEV2aA$63uTsQTMHNe3GGqyUItKXgs8+wzfaCiBWY4XoFS9rEw',
- FALSE, TRUE, 'gestor'),
+ FALSE, TRUE, FALSE, 'gestor'),
 (24, 'Mayara Gestora', 'mayaragestora@email.com',
  '$argon2id$v=19$m=19456,t=2,p=1$WFhJVXFoUWpFcnFFSGtrTQ$bJAtJ+CuCQYCpI1xqK/fVxIhpGQ8HMhTEANAlvNFVvQ',
- FALSE, TRUE, 'gestor'),
+ FALSE, TRUE, FALSE, 'gestor'),
 (25, 'Kaue Analista', 'kaueanalista@email.com',
  '$argon2id$v=19$m=19456,t=2,p=1$dTFXOTNKcFdlZzVUSEgwQw$IspNxHTGS0g6pIiqh4N0tmtx2rOe/gFNfrll9sE5EW0',
- FALSE, TRUE, 'analista_rh'),
+ FALSE, TRUE, FALSE, 'analista_rh'),
 (26, 'Nicollas Analista', 'nicollasanalista@email.com',
  '$argon2id$v=19$m=19456,t=2,p=1$cFBwOUw4cE82MlpiYnJuMA$M+P8QaoSKbXCwvTJbrMckSIvnWCEICO0SZSW5BO9oCY',
- FALSE, TRUE, 'analista_rh'),
+ FALSE, TRUE, FALSE, 'analista_rh'),
 (27, 'Vitor Analista', 'vitoranalista@email.com',
  '$argon2id$v=19$m=19456,t=2,p=1$QkxyTXE5NGl2UVNzQWpZNA$fYxMw/R6VQ0WGuKCLumRbgpoPNPKLR8YI8FijGsGS4o',
- FALSE, TRUE, 'analista_rh'),
+ FALSE, TRUE, FALSE, 'analista_rh'),
 (28, 'Catarina Analista', 'catarinaanalista@email.com',
  '$argon2id$v=19$m=19456,t=2,p=1$VnN6aUo3TXNDWnNtam1kbg$/Ts3VJGuX8kJKJW04K/2y00vP0ZsamUZt9x55jYeMjg',
- FALSE, TRUE, 'analista_rh'),
+ FALSE, TRUE, FALSE, 'analista_rh'),
 (29, 'Mayara Analista', 'mayaraanalista@email.com',
  '$argon2id$v=19$m=19456,t=2,p=1$emY2bDdkYXZ3ZkRYVGY0RA$nS6R1y+/iho/K6RQPNQ8XeXL4WIppTFOjhdRooqbh5o',
- FALSE, TRUE, 'analista_rh');
+ FALSE, TRUE, FALSE, 'analista_rh');
 
 -- ─── EXPERIÊNCIAS PROFISSIONAIS ────────────────────────────────────────────
 INSERT INTO experiencia_profissional
@@ -382,7 +383,7 @@ INSERT INTO gestor_setor (gestor_id, setor_ocupacao_id) VALUES
 -- setor_id é NOT NULL no schema. As vagas 1–3 são as originais; as vagas
 -- 4–13 cobrem setores aquecidos e usam os novos analistas/gestores.
 INSERT INTO vaga
-(vaga_id, titulo, data_abertura, data_fechamento, descricao, remuneracao, status_vaga,
+(vaga_id, titulo, data_abertura, data_fechamento, descricao, remuneracao, status_vaga, cargo,
  idiomas_desejados, tempo_experiencia_desejado, escala_vaga,
  modelo_trabalho_vaga, nivel_prioridade_vaga, tipo_vaga, empresa_id, analista_rh, setor_id)
 VALUES
@@ -394,6 +395,7 @@ VALUES
     'Desenvolvimento e manutenção de APIs REST utilizando C#, .NET, PostgreSQL e Entity Framework Core.',
     8500.00,
     TRUE,
+    'Desenvolvedor Backend',
     '["Português", "Inglês"]'::JSONB,
     2.00,
     '5x2',
@@ -412,6 +414,7 @@ VALUES
     'Análise de dados, construção de dashboards, consultas SQL e desenvolvimento de indicadores de negócio.',
     7200.00,
     TRUE,
+    'Analista de Dados',
     '["Português", "Inglês"]'::JSONB,
     2.00,
     '5x2',
@@ -430,6 +433,7 @@ VALUES
     'Desenvolvimento de sistemas para gestão hospitalar, integração de APIs e manutenção de aplicações.',
     9200.00,
     TRUE,
+    'Desenvolvedor de Sistemas',
     '["Português"]'::JSONB,
     2.00,
     '5x2',
@@ -448,6 +452,7 @@ VALUES
     'Desenvolvimento de aplicações web full stack, APIs e evolução de plataformas internas.',
     12500.00,
     TRUE,
+    'Desenvolvedor Full Stack',
     '["Português", "Inglês"]'::JSONB,
     5.00,
     '5x2',
@@ -466,6 +471,7 @@ VALUES
     'Construção e manutenção de pipelines de dados, modelagem analítica e integração com cloud.',
     13500.00,
     TRUE,
+    'Engenheiro de Dados',
     '["Português", "Inglês"]'::JSONB,
     4.00,
     '5x2',
@@ -484,6 +490,7 @@ VALUES
     'Definição de controles de segurança, resposta a incidentes e conformidade com LGPD.',
     14000.00,
     TRUE,
+    'Especialista em Segurança da Informação',
     '["Português", "Inglês"]'::JSONB,
     5.00,
     '5x2',
@@ -502,6 +509,7 @@ VALUES
     'Condução de processos de recrutamento, desenvolvimento de pessoas e indicadores de RH.',
     7800.00,
     TRUE,
+    'Analista de Recursos Humanos',
     '["Português"]'::JSONB,
     4.00,
     '5x2',
@@ -520,6 +528,7 @@ VALUES
     'Apoio à implantação de soluções digitais em saúde, integração de sistemas e análise de fluxos.',
     8200.00,
     TRUE,
+    'Analista de Saúde Digital',
     '["Português", "Inglês"]'::JSONB,
     3.00,
     '5x2',
@@ -538,6 +547,7 @@ VALUES
     'Desenvolvimento de serviços financeiros escaláveis, APIs e integração com meios de pagamento.',
     11000.00,
     TRUE,
+    'Engenheiro de Software Backend',
     '["Português", "Inglês"]'::JSONB,
     4.00,
     '5x2',
@@ -556,6 +566,7 @@ VALUES
     'Análise de risco de crédito, definição de políticas e monitoramento de carteira.',
     9000.00,
     TRUE,
+    'Analista de Risco e Crédito',
     '["Português"]'::JSONB,
     3.00,
     '5x2',
@@ -574,6 +585,7 @@ VALUES
     'Gestão de operação de e-commerce, conversão, marketplace e integrações com logística.',
     9500.00,
     TRUE,
+    'Especialista em E-commerce',
     '["Português", "Inglês"]'::JSONB,
     4.00,
     '5x2',
@@ -592,6 +604,7 @@ VALUES
     'Planejamento de demanda, gestão de estoques e acompanhamento de indicadores logísticos.',
     7600.00,
     TRUE,
+    'Analista de Supply Chain',
     '["Português"]'::JSONB,
     3.00,
     '5x2',
@@ -610,6 +623,7 @@ VALUES
     'Coordenação de operação de entrega, roteirização e relacionamento com parceiros logísticos.',
     8800.00,
     TRUE,
+    'Coordenador de Operações Logísticas',
     '["Português"]'::JSONB,
     4.00,
     '5x2',
@@ -756,13 +770,23 @@ VALUES
 (3, 7, 'avanca'),
 (3, 8, 'considera');
 
+-- ─── TIPOS DE ENTREVISTA ───────────────────────────────────────────────────
+INSERT INTO tipo_entrevista (tipo_entrevista_id, nome, descricao) VALUES
+(1, 'Técnica', 'Avaliação de conhecimentos técnicos, arquitetura e resolução de problemas.'),
+(2, 'Comportamental / RH', 'Avaliação de alinhamento cultural, comunicação e histórico profissional.'),
+(3, 'Final com Gestor', 'Conversa final sobre expectativas da vaga, equipe e proposta.');
+
 -- ─── ENTREVISTAS ───────────────────────────────────────────────────────────
 INSERT INTO entrevista
-(entrevista_id, nome_entrevista, horario_inicio, horario_fim, status_entrevista, processo_seletivo_id)
+(entrevista_id, nome_entrevista, horario_inicio, horario_fim, status_entrevista,
+ entrevista_link, is_only_one, tipo_entrevista_id, processo_seletivo_id)
 VALUES
-(1, 'Entrevista Técnica - Backend', '2026-11-10 10:00:00', '2026-11-10 11:00:00', TRUE, 1),
-(2, 'Entrevista com RH - Dados', '2026-11-11 14:00:00', '2026-11-11 14:45:00', TRUE, 2),
-(3, 'Entrevista Técnica - Sistemas Hospitalares', '2026-11-12 09:00:00', '2026-11-12 10:00:00', TRUE, 3);
+(1, 'Entrevista Técnica - Backend', '2026-11-10 10:00:00', '2026-11-10 11:00:00', TRUE,
+ 'https://meet.nexthire.com/entrevista-backend-1', TRUE, 1, 1),
+(2, 'Entrevista com RH - Dados', '2026-11-11 14:00:00', '2026-11-11 14:45:00', TRUE,
+ 'https://meet.nexthire.com/entrevista-rh-dados-2', TRUE, 2, 2),
+(3, 'Entrevista Técnica - Sistemas Hospitalares', '2026-11-12 09:00:00', '2026-11-12 10:00:00', TRUE,
+ 'https://meet.nexthire.com/entrevista-hosp-3', TRUE, 1, 3);
 
 -- ─── ENTREVISTADORES ───────────────────────────────────────────────────────
 INSERT INTO entrevistador_entrevista (gestor_id, entrevista_id) VALUES
@@ -800,7 +824,7 @@ VALUES
 -- ─── INFORMAÇÕES DOS CANDIDATOS ────────────────────────────────────────────
 INSERT INTO informacao_candidato
 (info_candidato_id, telefone, data_nascimento, resumo, candidato_id,
- situacao_profissional, formacao_academica, idioma)
+ situacao_profissional, formacao_academica, idioma, contato, endereco)
 VALUES
 (
     1,
@@ -810,7 +834,9 @@ VALUES
     5,
     'empregado',
     '[{"instituicao": "Universidade de São Paulo", "curso": "Sistemas de Informação", "nivel": "Bacharelado", "ano_conclusao": 2020}]'::JSONB,
-    '[{"idioma": "Português", "nivel": "Nativo"}, {"idioma": "Inglês", "nivel": "Intermediário"}]'::JSONB
+    '[{"idioma": "Português", "nivel": "Nativo"}, {"idioma": "Inglês", "nivel": "Intermediário"}]'::JSONB,
+    '{"linkedin": "https://linkedin.com/in/anabeatrizsouza", "github": "https://github.com/anabeatrizsouza"}'::JSONB,
+    'São Paulo - SP'
 ),
 (
     2,
@@ -820,7 +846,9 @@ VALUES
     6,
     'empregado',
     '[{"instituicao": "Universidade Estadual de Campinas", "curso": "Estatística", "nivel": "Bacharelado", "ano_conclusao": 2019}]'::JSONB,
-    '[{"idioma": "Português", "nivel": "Nativo"}, {"idioma": "Inglês", "nivel": "Avançado"}]'::JSONB
+    '[{"idioma": "Português", "nivel": "Nativo"}, {"idioma": "Inglês", "nivel": "Avançado"}]'::JSONB,
+    '{"linkedin": "https://linkedin.com/in/brunomartins", "github": "https://github.com/brunomartins"}'::JSONB,
+    'Campinas - SP'
 ),
 (
     3,
@@ -830,7 +858,9 @@ VALUES
     7,
     'empregado',
     '[{"instituicao": "Universidade Federal do Rio de Janeiro", "curso": "Ciência da Computação", "nivel": "Bacharelado", "ano_conclusao": 2020}]'::JSONB,
-    '[{"idioma": "Português", "nivel": "Nativo"}, {"idioma": "Inglês", "nivel": "Intermediário"}]'::JSONB
+    '[{"idioma": "Português", "nivel": "Nativo"}, {"idioma": "Inglês", "nivel": "Intermediário"}]'::JSONB,
+    '{"linkedin": "https://linkedin.com/in/carlaoliveira", "github": "https://github.com/carlaoliveira"}'::JSONB,
+    'Rio de Janeiro - RJ'
 ),
 (
     4,
@@ -840,7 +870,9 @@ VALUES
     8,
     'desempregado',
     '[{"instituicao": "PUC Minas", "curso": "Análise e Desenvolvimento de Sistemas", "nivel": "Tecnólogo", "ano_conclusao": 2021}]'::JSONB,
-    '[{"idioma": "Português", "nivel": "Nativo"}, {"idioma": "Inglês", "nivel": "Básico"}]'::JSONB
+    '[{"idioma": "Português", "nivel": "Nativo"}, {"idioma": "Inglês", "nivel": "Básico"}]'::JSONB,
+    '{"linkedin": "https://linkedin.com/in/diegosantos", "github": "https://github.com/diegosantos"}'::JSONB,
+    'Belo Horizonte - MG'
 ),
 -- Novos candidatos: perfil básico, sem currículo convertido (conforme escopo)
 (
@@ -851,7 +883,9 @@ VALUES
     10,
     'empregado',
     '[{"instituicao": "Universidade Presbiteriana Mackenzie", "curso": "Ciência da Computação", "nivel": "Bacharelado", "ano_conclusao": 2021}]'::JSONB,
-    '[{"idioma": "Português", "nivel": "Nativo"}, {"idioma": "Inglês", "nivel": "Intermediário"}]'::JSONB
+    '[{"idioma": "Português", "nivel": "Nativo"}, {"idioma": "Inglês", "nivel": "Intermediário"}]'::JSONB,
+    '{"linkedin": "https://linkedin.com/in/kauecandidato"}'::JSONB,
+    'São Paulo - SP'
 ),
 (
     6,
@@ -861,7 +895,9 @@ VALUES
     11,
     'empregado',
     '[{"instituicao": "Universidade de São Paulo", "curso": "Estatística", "nivel": "Bacharelado", "ano_conclusao": 2020}]'::JSONB,
-    '[{"idioma": "Português", "nivel": "Nativo"}, {"idioma": "Inglês", "nivel": "Avançado"}]'::JSONB
+    '[{"idioma": "Português", "nivel": "Nativo"}, {"idioma": "Inglês", "nivel": "Avançado"}]'::JSONB,
+    '{"linkedin": "https://linkedin.com/in/nicollascandidato"}'::JSONB,
+    'São Paulo - SP'
 ),
 (
     7,
@@ -871,7 +907,9 @@ VALUES
     12,
     'desempregado',
     '[{"instituicao": "Universidade Federal do Rio de Janeiro", "curso": "Administração", "nivel": "Bacharelado", "ano_conclusao": 2019}]'::JSONB,
-    '[{"idioma": "Português", "nivel": "Nativo"}, {"idioma": "Espanhol", "nivel": "Intermediário"}]'::JSONB
+    '[{"idioma": "Português", "nivel": "Nativo"}, {"idioma": "Espanhol", "nivel": "Intermediário"}]'::JSONB,
+    '{"linkedin": "https://linkedin.com/in/vitorcandidato"}'::JSONB,
+    'Rio de Janeiro - RJ'
 ),
 (
     8,
@@ -881,7 +919,9 @@ VALUES
     13,
     'empregado',
     '[{"instituicao": "PUC Minas", "curso": "Psicologia", "nivel": "Bacharelado", "ano_conclusao": 2021}]'::JSONB,
-    '[{"idioma": "Português", "nivel": "Nativo"}, {"idioma": "Inglês", "nivel": "Intermediário"}]'::JSONB
+    '[{"idioma": "Português", "nivel": "Nativo"}, {"idioma": "Inglês", "nivel": "Intermediário"}]'::JSONB,
+    '{"linkedin": "https://linkedin.com/in/catarinacandidata"}'::JSONB,
+    'Belo Horizonte - MG'
 ),
 (
     9,
@@ -891,7 +931,9 @@ VALUES
     14,
     'desempregado',
     '[{"instituicao": "Universidade Federal do Paraná", "curso": "Design", "nivel": "Bacharelado", "ano_conclusao": 2022}]'::JSONB,
-    '[{"idioma": "Português", "nivel": "Nativo"}, {"idioma": "Inglês", "nivel": "Avançado"}]'::JSONB
+    '[{"idioma": "Português", "nivel": "Nativo"}, {"idioma": "Inglês", "nivel": "Avançado"}]'::JSONB,
+    '{"linkedin": "https://linkedin.com/in/mayaracandidata"}'::JSONB,
+    'Curitiba - PR'
 );
 
 -- ─── CURRÍCULOS ────────────────────────────────────────────────────────────
@@ -943,10 +985,12 @@ SELECT setval(pg_get_serial_sequence('habilidade', 'habilidade_id'), COALESCE((S
 SELECT setval(pg_get_serial_sequence('questao', 'questao_id'), COALESCE((SELECT MAX(questao_id) FROM questao), 0) + 1, FALSE);
 SELECT setval(pg_get_serial_sequence('alternativa', 'alternativa_id'), COALESCE((SELECT MAX(alternativa_id) FROM alternativa), 0) + 1, FALSE);
 SELECT setval(pg_get_serial_sequence('processo_seletivo', 'processo_seletivo_id'), COALESCE((SELECT MAX(processo_seletivo_id) FROM processo_seletivo), 0) + 1, FALSE);
+SELECT setval(pg_get_serial_sequence('tipo_entrevista', 'tipo_entrevista_id'), COALESCE((SELECT MAX(tipo_entrevista_id) FROM tipo_entrevista), 0) + 1, FALSE);
 SELECT setval(pg_get_serial_sequence('entrevista', 'entrevista_id'), COALESCE((SELECT MAX(entrevista_id) FROM entrevista), 0) + 1, FALSE);
 SELECT setval(pg_get_serial_sequence('comentario', 'comentario_id'), COALESCE((SELECT MAX(comentario_id) FROM comentario), 0) + 1, FALSE);
 SELECT setval(pg_get_serial_sequence('informacao_candidato', 'info_candidato_id'), COALESCE((SELECT MAX(info_candidato_id) FROM informacao_candidato), 0) + 1, FALSE);
 SELECT setval(pg_get_serial_sequence('curriculo_candidato', 'curriculo_candidato_id'), COALESCE((SELECT MAX(curriculo_candidato_id) FROM curriculo_candidato), 0) + 1, FALSE);
+SELECT setval(pg_get_serial_sequence('avaliacao_agente', 'avaliacao_id'), COALESCE((SELECT MAX(avaliacao_id) FROM avaliacao_agente), 0) + 1, FALSE);
 
 COMMIT;
 

@@ -8,9 +8,13 @@ public partial class Entrevista
 {
     public int EntrevistaId { get; set; }
 
+    public string? EntrevistaLink { get; set; }
+
     public DateTime HorarioFim { get; set; }
 
     public DateTime HorarioInicio { get; set; }
+
+    public bool? IsOnlyOne { get; set; }
 
     public string NomeEntrevista { get; set; } = null!;
 
@@ -18,11 +22,15 @@ public partial class Entrevista
 
     public bool? StatusEntrevista { get; set; }
 
+    public int TipoEntrevistaId { get; set; }
+
     public virtual ICollection<AvaliacaoHabilidade> AvaliacaoHabilidade { get; set; } = new List<AvaliacaoHabilidade>();
 
     public virtual ICollection<Comentario> Comentario { get; set; } = new List<Comentario>();
 
     public virtual ProcessoSeletivo ProcessoSeletivo { get; set; } = null!;
+
+    public virtual TipoEntrevista TipoEntrevista { get; set; } = null!;
 
     public virtual ICollection<Usuario> Candidato { get; set; } = new List<Usuario>();
 

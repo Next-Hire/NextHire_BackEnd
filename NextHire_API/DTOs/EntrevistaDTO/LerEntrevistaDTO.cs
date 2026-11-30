@@ -16,7 +16,10 @@
         public int ProcessoSeletivoId { get; set; }
 
         public List<CandidatoDTO> ListaCandidatos { get; set; } = new List<CandidatoDTO>();
-
+        
+        public int tipoEntrevistaId { get; set; }
+        public string? linkEntrevista { get; set; }
+        public bool? isOnce { get; set; }
 
     }
 

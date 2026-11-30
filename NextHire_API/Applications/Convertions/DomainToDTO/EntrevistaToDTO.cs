@@ -18,6 +18,9 @@ namespace NextHire_API.Applications.Convertions.DomainToDto
                 dataEncerra = entrevista.HorarioFim,
                 statusEntrevista = entrevista.StatusEntrevista,
                 ProcessoSeletivoId = entrevista.ProcessoSeletivoId,
+                tipoEntrevistaId = entrevista.TipoEntrevistaId,
+                linkEntrevista = entrevista.EntrevistaLink,
+                isOnce = entrevista.IsOnlyOne,
                 ListaCandidatos = entrevista.Candidato?.Select(varAux =>
                 {
                     var info = varAux.InformacaoCandidato?.FirstOrDefault();
@@ -47,20 +50,29 @@ namespace NextHire_API.Applications.Convertions.DomainToDto
 
         //? contato é um jsonb nullable: aceita ["email", "linkedin"] ou [{"tipo": "...", "valor": "..."}]
         private static List<string> ObterContatos(string? contatoJson)
+{
+    if (string.IsNullOrWhiteSpace(contatoJson))
+        return new List<string>();
+
+    try
+    {
+        using JsonDocument documento = JsonDocument.Parse(contatoJson);
+        JsonElement raiz = documento.RootElement;
+        var contatos = new List<string>();
+
+        switch (raiz.ValueKind)
         {
-            if (string.IsNullOrWhiteSpace(contatoJson))
-                return new List<string>();
+            case JsonValueKind.Object:
+                foreach (JsonProperty propriedade in raiz.EnumerateObject())
+                {
+                    if (propriedade.Value.ValueKind == JsonValueKind.String)
+                        AdicionarSeValido(contatos, propriedade.Value.GetString());
+                    else if (propriedade.Value.ValueKind == JsonValueKind.Number)
+                        contatos.Add(propriedade.Value.GetRawText());
+                }
+                break;
 
-            try
-            {
-                using JsonDocument documento = JsonDocument.Parse(contatoJson);
-                JsonElement raiz = documento.RootElement;
-
-                if (raiz.ValueKind != JsonValueKind.Array)
-                    return new List<string>();
-
-                var contatos = new List<string>();
-
+            case JsonValueKind.Array:
                 foreach (JsonElement item in raiz.EnumerateArray())
                 {
                     switch (item.ValueKind)
@@ -96,14 +108,20 @@ namespace NextHire_API.Applications.Convertions.DomainToDto
                             break;
                     }
                 }
+                break;
 
-                return contatos;
-            }
-            catch (JsonException)
-            {
-                return new List<string>();
-            }
+            case JsonValueKind.String:
+                AdicionarSeValido(contatos, raiz.GetString());
+                break;
         }
+
+        return contatos;
+    }
+    catch (JsonException)
+    {
+        return new List<string>();
+    }
+}
 
         private static void AdicionarSeValido(List<string> contatos, string? valor)
         {

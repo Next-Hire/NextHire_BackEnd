@@ -2,7 +2,7 @@
 using Microsoft.AspNetCore.Mvc;
 using NextHire_API.Applications.Services;
 using NextHire_API.DTOs.EntrevistaDTO;
-using NextHire_API.DTOs.Setor_OcupacaoDTOs; 
+using NextHire_API.DTOs.SetorOcupacaoDTOs; 
 using NextHire_API.Exceptions;
 using NextHire_API.Applications.Pagination;
 
@@ -136,7 +136,8 @@ namespace NextHire_API.Controllers
                 LerEntrevistaDTO atualizada = await _service.AtualizarDataDaEntrevista(
                     entrevistaId,
                     dto.dataInicio,
-                    dto.dataEncerra);
+                    dto.dataEncerra,
+                    dto.link);
 
                 return Ok(atualizada);
             }

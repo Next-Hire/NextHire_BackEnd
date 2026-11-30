@@ -1,4 +1,3 @@
-
 using DotNetEnv;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.OpenApi;
@@ -8,7 +7,6 @@ using NextHire_API.Contexts;
 using NextHire_API.Applications.Services;
 using NextHire_API.Interfaces;
 using NextHire_API.Repository;
-using NextHire_API.Applications.Services;
 using Npgsql;
 using NextHire_API.Domains;
 using NextHireAPI.Interfaces;
@@ -22,7 +20,6 @@ using NextHire_API.Applications.S3;
 using NextHire_API.Applications.Integrations;
 using NextHire_API.Exceptions;
 using NextHire_API.Applications.Email;
-using NextHire_API.Middleware;
 using NextHire_API.Health;
 using NextHire_API.Infrastructure.Json;
 using Microsoft.AspNetCore.Authorization;
@@ -32,6 +29,10 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using NextHire_API.Applications.Auth;
 using Microsoft.EntityFrameworkCore.Diagnostics; // adicione no topo do Program.cs, se necessário
+
+// O Npgsql lê este switch na primeira vez que usa timestamps, então ele precisa
+// ser definido antes de qualquer configuração do Npgsql/EF (e não depois do Build).
+AppContext.SetSwitch("Npgsql.EnableLegacyTimestampBehavior", true);
 
 Env.Load();
 System.IdentityModel.Tokens.Jwt.JwtSecurityTokenHandler.DefaultInboundClaimTypeMap.Clear();
@@ -133,12 +134,18 @@ builder.Services.AddSwaggerGen(options =>
 
 // ==============================================================================
 // Criar a fonte de dados e mapear os ENUMs do PostgreSQL
+//
+// Desde o EF Core 9 (Npgsql) o mapeamento de enum precisa existir nos DOIS níveis:
+//   1) no NpgsqlDataSourceBuilder (camada ADO.NET do Npgsql);
+//   2) no UseNpgsql do EF (abaixo). Sem o 2, o EF trata a propriedade enum como
+//      inteiro e a leitura falha com "Reading as 'System.Int32' is not supported".
+// Ao adicionar um enum novo no banco, inclua-o nos dois lugares.
 
 var dataSourceBuilder = new NpgsqlDataSourceBuilder(conexaoBanco);
 
 dataSourceBuilder.MapEnum<ClassificacaoQuestaoEnum>("classificacao_questao_enum");
 dataSourceBuilder.MapEnum<EscalaTrabalhoEnum>("escala_trabalho_enum");
-dataSourceBuilder.MapEnum<ModeloTrabaloEnum>("modelo_trabalho_enum");
+dataSourceBuilder.MapEnum<ModeloTrabalhoEnum>("modelo_trabalho_enum");
 dataSourceBuilder.MapEnum<NivelPrioridadeEnum>("nivel_prioridade_enum");
 dataSourceBuilder.MapEnum<SituacaoProfissionalEnum>("situacao_profissional_enum");
 dataSourceBuilder.MapEnum<StatusRelacaoEnum>("status_relacao_enum");
@@ -148,14 +155,13 @@ dataSourceBuilder.MapEnum<TipoVagaEnum>("tipo_vaga_enum");
 
 var dataSource = dataSourceBuilder.Build();
 
-// Registar o DbContext usando a fonte de dados com os enums configurados
-
+// Registrar o DbContext usando a fonte de dados e o mapeamento de enums no nível do EF
 builder.Services.AddDbContext<NextHireContext>(options =>
     options.UseNpgsql(dataSource, npgsql =>
     {
         npgsql.MapEnum<ClassificacaoQuestaoEnum>("classificacao_questao_enum");
         npgsql.MapEnum<EscalaTrabalhoEnum>("escala_trabalho_enum");
-        npgsql.MapEnum<ModeloTrabaloEnum>("modelo_trabalho_enum");
+        npgsql.MapEnum<ModeloTrabalhoEnum>("modelo_trabalho_enum");
         npgsql.MapEnum<NivelPrioridadeEnum>("nivel_prioridade_enum");
         npgsql.MapEnum<SituacaoProfissionalEnum>("situacao_profissional_enum");
         npgsql.MapEnum<StatusRelacaoEnum>("status_relacao_enum");
@@ -166,8 +172,12 @@ builder.Services.AddDbContext<NextHireContext>(options =>
 
 //? JWT CONFIG
 
-var issuer = builder.Configuration["Jwt:Issuer"];
-var audience = builder.Configuration["Jwt:Audience"];
+//var googleAPI = builder.Configuration.GetSection("");
+
+var issuer = Environment.GetEnvironmentVariable("Jwt__Issuer");
+var audience = Environment.GetEnvironmentVariable("Jwt__Audience");
+
+
 
 if (string.IsNullOrWhiteSpace(issuer))
     throw new Exception("Jwt:Issuer não configurado.");
@@ -216,6 +226,8 @@ builder.Services.AddSingleton<Microsoft.AspNetCore.Authorization.IAuthorizationH
 builder.Services.AddScoped<RedisService>();
 
 // Auth
+//builder.Services.AddHttpClient<>
+builder.Services.AddHttpClient<AutenticacaoService>();
 builder.Services.AddScoped<AutenticacaoService>();
 builder.Services.AddScoped<TokenJWT>();
 
@@ -247,8 +259,8 @@ builder.Services.AddScoped<IExperienciaProfissionalRepository, ExperienciaProfis
 builder.Services.AddScoped<ExperienciaProfissionalService>();
 
 // SetorOcupacao
-builder.Services.AddScoped<ISetor_OcupacaoRepository, Setor_OcupacaoRepository>();
-builder.Services.AddScoped<Setor_OcupacaoService>();
+builder.Services.AddScoped<ISetorOcupacaoRepository, SetorOcupacaoRepository>();
+builder.Services.AddScoped<SetorOcupacaoService>();
 
 // CandidatoQuestão
 builder.Services.AddScoped<ICandidato_QuestaoRepository, CandidatoQuestaoRepository>();
@@ -263,11 +275,14 @@ builder.Services.AddScoped<UsuarioService>();
 builder.Services.AddScoped<IComentarioRepository, ComentarioRepository>();
 builder.Services.AddScoped<ComentarioService>();
 
+builder.Services.AddScoped<ITipoEntrevistaRepository, TipoEntrevistaRepository>();
+builder.Services.AddScoped<TipoEntrevistaService>();
+
 // Entrevistas
 builder.Services.AddScoped<IEntrevistaRepository, EntrevistaRepository>();
 builder.Services.AddScoped<EntrevistaService>();
 
-//Procesos Seletivos
+// Processos Seletivos
 builder.Services.AddScoped<IProcessoSeletivoRepository, ProcessoSeletivoRepository>();
 builder.Services.AddScoped<ProcessoSeletivoService>();
 
@@ -290,10 +305,6 @@ builder.Services.AddScoped<InformacaoCandidatoService>();
 builder.Services.AddScoped<IAvaliacaoHabilidadeRepository, AvaliacaoHabilidadesRepository>();
 builder.Services.AddScoped<AvaliacaoHabilidadeService>();
 
-// Processo seletivo
-builder.Services.AddScoped<IProcessoSeletivoRepository, ProcessoSeletivoRepository>();
-builder.Services.AddScoped<ProcessoSeletivoService>();
-
 // Questao (Next Agent)
 builder.Services.AddScoped<IQuestaoRepository, QuestaoRepository>();
 builder.Services.AddScoped<QuestaoService>();
@@ -310,10 +321,13 @@ builder.Services.AddScoped<IAvaliacaoAgenteRepository, AvaliacaoAgenteRepository
 builder.Services.AddScoped<AvaliacaoAgenteService>();
 
 // E-mail (Fase 2)
+// O worker da outbox fica desativado até a migração para o RabbitMQ.
+// Atenção: o NotificationService ainda enfileira em email_outbox pelo EmailOutboxStore,
+// então a tabela email_outbox precisa existir no banco enquanto esse fluxo estiver ativo.
 builder.Services.AddSingleton<EmailOutboxStore>();
 builder.Services.AddScoped<IEmailService, SmtpEmailService>();
 builder.Services.AddScoped<NotificationService>();
-builder.Services.AddHostedService<EmailOutboxWorker>();
+// builder.Services.AddHostedService<EmailOutboxWorker>();
 
 // cors btw
 
@@ -333,10 +347,8 @@ builder.Services.AddCors(options =>
 
 var app = builder.Build();
 
-app.UseMiddleware<ExceptionHandlingMiddleware>();
+// app.UseMiddleware<ExceptionHandlingMiddleware>();
 
-AppContext.SetSwitch("Npgsql.EnableLegacyTimestampBehavior", true);
- 
 // Configure the HTTP request pipeline.
 
 if (app.Environment.IsDevelopment())
@@ -344,9 +356,6 @@ if (app.Environment.IsDevelopment())
     app.UseSwagger();
     app.UseSwaggerUI();
 }
-
-//if (!app.Environment.IsDevelopment())
-//    app.UseHttpsRedirection();
 
 // Mapeia a pasta 'wwwroot' ou 'uploads' para o caminho web '/uploads'
 

@@ -61,7 +61,7 @@ public class AvaliacaoAgenteService
                 title = vaga.Titulo,
                 language = DeserializarIdiomas(vaga.IdiomasDesejados).FirstOrDefault() ?? "pt-BR",
                 experience_level = DerivarNivelExperiencia(vaga.TempoExperienciaDesejado),
-                technical_skills = vaga.Habilidade?.Select(h => h.Nome).ToList() ?? new List<string>()
+                technical_skills = vaga.HabilidadeVaga?.Select(v => v.Habilidade.Nome).ToList() ?? new List<string>()
             },
             candidato = new
             {

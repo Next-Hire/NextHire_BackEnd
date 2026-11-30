@@ -15,9 +15,9 @@ namespace NextHire_API.DTOs.VagaDTO
 
         public int AnalistaRh { get; set; }
 
-        public DateTime? DataAbertura { get; set; }
+        public DateOnly DataAbertura { get; set; }
 
-        public DateTime DataFechamento { get; set; }
+        public DateOnly DataFechamento { get; set; }
 
         public string Descricao { get; set; } = null!;
 
@@ -27,6 +27,10 @@ namespace NextHire_API.DTOs.VagaDTO
 
         public string NomeSetor { get; set; }
         public int SetorId { get; set; }
+
+        public string NomeArea { get; set; }
+
+        public int areaId { get; set; }
 
         public List<string> IdiomasDesejados { get; set; } = null!;
 
@@ -41,5 +45,7 @@ namespace NextHire_API.DTOs.VagaDTO
         public decimal? TempoExperienciaDesejado { get; set; }
 
         public string Titulo { get; set; } = null!;
+
+        public string Cargo { get; set; }
     }
 }

@@ -183,6 +183,14 @@
             {
               "Name": "setor_id",
               "PropertyName": "SetorId"
+            },
+            {
+              "Name": "cargo",
+              "PropertyName": "Cargo"
+            },
+            {
+              "Name": "remuneracao",
+              "PropertyName": "Remuneracao"
             }
           ],
           "Navigations": [
@@ -238,6 +246,22 @@
               "FkName": "vaga_setor_id_fkey",
               "ToEntity": "SetorOcupacao",
               "Multiplicity": "1"
+            },
+            {
+              "Name": "AvaliacaoAgente",
+              "NewName": null,
+              "FkName": "avaliacao_agente_vaga_id_fkey",
+              "ToEntity": "AvaliacaoAgente",
+              "IsPrincipal": true,
+              "Multiplicity": "*"
+            },
+            {
+              "Name": "HabilidadeVaga",
+              "NewName": null,
+              "FkName": "habilidade_vaga_vaga_id_fkey",
+              "ToEntity": "HabilidadeVaga",
+              "IsPrincipal": true,
+              "Multiplicity": "*"
             }
           ]
         },
@@ -501,6 +525,10 @@
             {
               "Name": "status_usuario",
               "PropertyName": "StatusUsuario"
+            },
+            {
+              "Name": "is_oauth",
+              "PropertyName": "IsOauth"
             }
           ],
           "Navigations": [
@@ -589,6 +617,14 @@
               "NewName": null,
               "FkName": "avaliacao_habilidade_candidato_id_fkey",
               "ToEntity": "AvaliacaoHabilidade",
+              "IsPrincipal": true,
+              "Multiplicity": "*"
+            },
+            {
+              "Name": "AvaliacaoAgente",
+              "NewName": null,
+              "FkName": "avaliacao_agente_candidato_id_fkey",
+              "ToEntity": "AvaliacaoAgente",
               "IsPrincipal": true,
               "Multiplicity": "*"
             }
@@ -690,6 +726,10 @@
             {
               "Name": "nome",
               "PropertyName": "Nome"
+            },
+            {
+              "Name": "codigo",
+              "PropertyName": "Codigo"
             }
           ],
           "Navigations": [
@@ -706,6 +746,14 @@
               "NewName": null,
               "FkName": "avaliacao_habilidade_habilidade_id_fkey",
               "ToEntity": "AvaliacaoHabilidade",
+              "IsPrincipal": true,
+              "Multiplicity": "*"
+            },
+            {
+              "Name": "HabilidadeVaga",
+              "NewName": null,
+              "FkName": "habilidade_vaga_habilidade_id_fkey",
+              "ToEntity": "HabilidadeVaga",
               "IsPrincipal": true,
               "Multiplicity": "*"
             }
@@ -864,6 +912,14 @@
             {
               "Name": "telefone",
               "PropertyName": "Telefone"
+            },
+            {
+              "Name": "contato",
+              "PropertyName": "Contato"
+            },
+            {
+              "Name": "endereco",
+              "PropertyName": "Endereco"
             }
           ],
           "Navigations": [
@@ -888,6 +944,26 @@
             {
               "Name": "vaga_id",
               "PropertyName": "VagaId"
+            },
+            {
+              "Name": "nivel_habilidade",
+              "PropertyName": "NivelHabilidade"
+            }
+          ],
+          "Navigations": [
+            {
+              "Name": "Habilidade",
+              "NewName": null,
+              "FkName": "habilidade_vaga_habilidade_id_fkey",
+              "ToEntity": "Habilidade",
+              "Multiplicity": "1"
+            },
+            {
+              "Name": "Vaga",
+              "NewName": null,
+              "FkName": "habilidade_vaga_vaga_id_fkey",
+              "ToEntity": "Vaga",
+              "Multiplicity": "1"
             }
           ]
         },
@@ -1014,6 +1090,18 @@
             {
               "Name": "status_entrevista",
               "PropertyName": "StatusEntrevista"
+            },
+            {
+              "Name": "entrevista_link",
+              "PropertyName": "EntrevistaLink"
+            },
+            {
+              "Name": "is_only_one",
+              "PropertyName": "IsOnlyOne"
+            },
+            {
+              "Name": "tipo_entrevista_id",
+              "PropertyName": "TipoEntrevistaId"
             }
           ],
           "Navigations": [
@@ -1039,6 +1127,13 @@
               "ToEntity": "AvaliacaoHabilidade",
               "IsPrincipal": true,
               "Multiplicity": "*"
+            },
+            {
+              "Name": "TipoEntrevista",
+              "NewName": null,
+              "FkName": "entrevista_tipo_entrevista_id_fkey",
+              "ToEntity": "TipoEntrevista",
+              "Multiplicity": "1"
             }
           ]
         },
@@ -1072,6 +1167,86 @@
               "Name": "Vaga",
               "NewName": null,
               "FkName": "curriculo_vaga_vaga_id_fkey",
+              "ToEntity": "Vaga",
+              "Multiplicity": "1"
+            }
+          ]
+        },
+        {
+          "Name": "tipo_entrevista",
+          "EntityName": "TipoEntrevista",
+          "IncludeUnknownColumns": true,
+          "Properties": [
+            {
+              "Name": "tipo_entrevista_id",
+              "PropertyName": "TipoEntrevistaId"
+            },
+            {
+              "Name": "descricao",
+              "PropertyName": "Descricao"
+            },
+            {
+              "Name": "nome",
+              "PropertyName": "Nome"
+            }
+          ],
+          "Navigations": [
+            {
+              "Name": "Entrevista",
+              "NewName": null,
+              "FkName": "entrevista_tipo_entrevista_id_fkey",
+              "ToEntity": "Entrevista",
+              "IsPrincipal": true,
+              "Multiplicity": "*"
+            }
+          ]
+        },
+        {
+          "Name": "avaliacao_agente",
+          "EntityName": "AvaliacaoAgente",
+          "IncludeUnknownColumns": true,
+          "Properties": [
+            {
+              "Name": "avaliacao_id",
+              "PropertyName": "AvaliacaoId"
+            },
+            {
+              "Name": "candidato_id",
+              "PropertyName": "CandidatoId"
+            },
+            {
+              "Name": "comentario_curriculo",
+              "PropertyName": "ComentarioCurriculo"
+            },
+            {
+              "Name": "comentario_respostas",
+              "PropertyName": "ComentarioRespostas"
+            },
+            {
+              "Name": "data_avaliacao",
+              "PropertyName": "DataAvaliacao"
+            },
+            {
+              "Name": "nota_geral",
+              "PropertyName": "NotaGeral"
+            },
+            {
+              "Name": "vaga_id",
+              "PropertyName": "VagaId"
+            }
+          ],
+          "Navigations": [
+            {
+              "Name": "Candidato",
+              "NewName": null,
+              "FkName": "avaliacao_agente_candidato_id_fkey",
+              "ToEntity": "Usuario",
+              "Multiplicity": "1"
+            },
+            {
+              "Name": "Vaga",
+              "NewName": null,
+              "FkName": "avaliacao_agente_vaga_id_fkey",
               "ToEntity": "Vaga",
               "Multiplicity": "1"
             }

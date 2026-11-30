@@ -41,6 +41,26 @@ namespace NextHire_API.Controllers
             }
         }
 
+        /// <summary>Lista todas as áreas de ocupação cadastradas.</summary>
+        /// <returns>Lista completa de áreas de ocupação.</returns>
+        [HttpGet("empresa/{empresaId}")]
+        [AllowAnonymous]
+        [SwaggerOperation(Summary = "Lista todas as áreas de ocupação", Description = "Retorna o catálogo completo de áreas de ocupação. Endpoint público, não exige autenticação.")]
+        [SwaggerResponse(200, "Áreas de ocupação listadas com sucesso.")]
+        [SwaggerResponse(400, "Erro ao listar as áreas de ocupação.")]
+        public ActionResult ListarPorEmpresaId(int empresaId)
+        {
+            try
+            {
+                var areas = _service.ListarPorEmpresaId(empresaId);
+                return Ok(areas);
+            }
+            catch (Exception ex)
+            {
+                return BadRequest(ex.Message);
+            }
+        }
+
         /// <summary>Busca uma área de ocupação pelo ID.</summary>
         /// <param name="id">ID da área de ocupação desejada.</param>
         /// <returns>Dados da área de ocupação encontrada.</returns>

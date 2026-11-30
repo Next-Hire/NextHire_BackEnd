@@ -21,10 +21,10 @@ namespace NextHire_API.Applications.Convertions.DomainToDto
                 ProcessoSeletivoId = entr.ProcessoSeletivoId,
                 dataInicio = entr.HorarioInicio,
                 dataEncerra = entr.HorarioFim,
-                linkEntrevista = entr.link_entrevista,
+                linkEntrevista = entr.EntrevistaLink,
                 isOnce = entr.is_Once,
                 tipoEntrevistaId = entr.TipoEntrevistaId,
-                nomeTipoEntrevista = entr.TipoEntrevista?.Nome_Tipo ?? string.Empty,
+                nomeTipoEntrevista = entr.TipoEntrevista?.Nome ?? string.Empty,
                 //nomeEntrevistador = nomeEntrevistador2
                 entrevistador = entr.Gestor.Select(varAux =>
                 {
@@ -70,8 +70,8 @@ namespace NextHire_API.Applications.Convertions.DomainToDto
                 statusEntrevista = entrevista.StatusEntrevista,
                 ProcessoSeletivoId = entrevista.ProcessoSeletivoId,
                 tipoEntrevistaId = entrevista.TipoEntrevistaId,
-                nomeTipoEntrevista = entrevista.TipoEntrevista?.Nome_Tipo ?? string.Empty,
-                linkEntrevista = entrevista.link_entrevista,
+                nomeTipoEntrevista = entrevista.TipoEntrevista?.Nome ?? string.Empty,
+                linkEntrevista = entrevista.EntrevistaLink,
                 isOnce = entrevista.is_Once,
                 ListaCandidatos = entrevista.Candidato?.Select(varAux =>
                 {

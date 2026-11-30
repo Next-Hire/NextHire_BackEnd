@@ -28,7 +28,31 @@
 
     }
 
+    public class LerEntrevistaDTO_Resumida 
+    {
+        public int entrevistaId { get; set; }
 
+
+        public string tituloEntrevista { get; set; } = string.Empty!;
+
+        public DateTime? dataInicio { get; set; }
+
+        public DateTime? dataEncerra { get; set; }
+
+        
+
+        public int ProcessoSeletivoId { get; set; }
+
+        public List<CandidatoDTO> ListaCandidatos { get; set; } = new List<CandidatoDTO>();
+
+        public int tipoEntrevistaId { get; set; }
+        public string nomeTipoEntrevista { get; set; }
+        public string? linkEntrevista { get; set; }
+        public bool? isOnce { get; set; }
+
+        public GestorDTO entrevistador { get; set; } = new GestorDTO();
+        public AnalistaRHDTO analista { get; set; } = new AnalistaRHDTO();
+    }
     public class CandidatoDTO
     {
         public int candidatoId { get; set; }

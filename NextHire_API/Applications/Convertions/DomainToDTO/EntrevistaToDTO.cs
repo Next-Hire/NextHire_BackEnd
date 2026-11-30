@@ -6,6 +6,54 @@ namespace NextHire_API.Applications.Convertions.DomainToDto
 {
     public class EntrevistaToDTO
     {
+        public static LerEntrevistaDTO_Resumida LerDTO2(Entrevista entr)
+        {
+            var nomeEntrevistador2 = entr.Gestor?.Select(varAux => varAux.Nome).ToString();
+            if (nomeEntrevistador2 == null)
+                return null;
+
+            Usuario? analistaRHFK = entr.ProcessoSeletivo?.Vaga?.AnalistaRhNavigation;
+
+            return new LerEntrevistaDTO_Resumida
+            {
+                entrevistaId = entr.EntrevistaId,
+                tituloEntrevista = entr.NomeEntrevista,
+                ProcessoSeletivoId = entr.ProcessoSeletivoId,
+                dataInicio = entr.HorarioInicio,
+                dataEncerra = entr.HorarioFim,
+                linkEntrevista = entr.link_entrevista,
+                isOnce = entr.is_Once,
+                tipoEntrevistaId = entr.TipoEntrevistaId,
+                nomeTipoEntrevista = entr.TipoEntrevista?.Nome_Tipo ?? string.Empty,
+                //nomeEntrevistador = nomeEntrevistador2
+                entrevistador = entr.Gestor.Select(varAux =>
+                {
+                    return new GestorDTO()
+                    {
+                        gestorId = varAux.UsuarioId,
+                        nomeGestor = varAux.Nome,
+
+                    };
+                }).First() ?? new GestorDTO(),
+
+                analista = analistaRHFK != null ?
+                    new AnalistaRHDTO
+                    {
+                        analistaId = analistaRHFK.UsuarioId,
+                        nomeAnalistaRh = analistaRHFK.Nome
+                    }
+                : new AnalistaRHDTO(),
+
+
+                ListaCandidatos = entr.Candidato?.Select(c => new CandidatoDTO
+                {
+                    candidatoId = c.UsuarioId,
+                    nomeCandidato = c.Nome,
+                    email = c.Email
+                }).ToList() ?? new List<CandidatoDTO>()
+
+            };
+        }
         public static LerEntrevistaDTO LerDTO(Entrevista entrevista)
         {
             DateOnly hoje = DateOnly.FromDateTime(DateTime.Today);

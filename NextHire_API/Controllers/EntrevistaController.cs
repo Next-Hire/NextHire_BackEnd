@@ -42,6 +42,28 @@ namespace NextHire_API.Controllers
         }
 
         /// <summary>
+        /// Lista todas as entrevistas cadastradas ordenadas por data de início.
+        /// </summary>
+        /// <returns>Lista completa de entrevistas com seus respectivos candidatos e informações complementares.</returns>
+        /// <response code="200">Retorna a lista de entrevistas (pode ser vazia caso não haja registros).</response>
+        /// <response code="400">Erro de regra de negócio ao consultar as entrevistas.</response>
+        [HttpGet("resumida")]
+        [ProducesResponseType(typeof(List<LerEntrevistaDTO_Resumida>), StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        public async Task<ActionResult<List<LerEntrevistaDTO_Resumida>>> ListagemResumida()
+        {
+            try
+            {
+                List<LerEntrevistaDTO_Resumida> entrevistas = await _service.ListagemResumida();
+                return Ok(entrevistas);
+            }
+            catch (DomainException ex)
+            {
+                return BadRequest(new { mensagem = ex.Message });
+            }
+        }
+
+        /// <summary>
         /// Filtra entrevistas pelo status ativo/inativo.
         /// </summary>
         /// <param name="status">Define o filtro: <c>true</c> para entrevistas ativas, <c>false</c> para inativas.</param>
@@ -190,7 +212,7 @@ namespace NextHire_API.Controllers
         {
             try
             {
-                LerEntrevistaDTO criada = await _service.AdicionarEntrevista(dto);
+                LerEntrevistaDTO criada = await _service.AdicionarEntrevistaViaProcesso(dto);
                 return CreatedAtAction(nameof(BuscarPorId), new { id = criada.entrevistaId }, criada);
             }
             catch (DomainException ex)

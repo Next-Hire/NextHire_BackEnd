@@ -36,6 +36,15 @@ namespace NextHireAPI.Repository
                 .Where(u => u.TipoUsuario == TipoUsuarioEnum.Candidato)
                 .ToListAsync();
 
+        public async Task<Usuario> BuscarCandidatoPeloNome(string nome)
+            => await _context.Usuario
+                .FirstOrDefaultAsync(u => u.TipoUsuario == TipoUsuarioEnum.Candidato && u.Nome == nome);
+
+
+        public async Task<List<Usuario>> ListaDeBuscarCandidatoPeloNome(string nome)
+            => await _context.Usuario
+            .Where(u => u.TipoUsuario == TipoUsuarioEnum.Candidato && u.Nome == nome)
+            .ToListAsync();
         public async Task<Usuario> BuscarFuncionarioPorId(int funcionarioId)
         {
             Usuario funcionario = await _context.Usuario

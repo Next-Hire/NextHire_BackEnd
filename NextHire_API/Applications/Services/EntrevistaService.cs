@@ -36,6 +36,15 @@ public class EntrevistaService
 
     }
 
+    public async Task<List<LerEntrevistaDTO_Resumida>> ListagemResumida()
+    {
+        List<Entrevista> e = await _rep.Listar();
+            if (e == null)
+                throw new DomainException("Nenhuma entrevista encontrada");
+        return e.Select(varAux => EntrevistaToDTO.LerDTO2(varAux)).ToList();
+
+    }
+
     public async Task<string> GerarLink(string titulo, DateTime inicio, DateTime fim)
     {
         if (string.IsNullOrWhiteSpace(titulo))
@@ -57,33 +66,7 @@ public class EntrevistaService
 
         return lerEntrQuery.Select(varAux => EntrevistaToDTO.LerDTO(varAux)).ToList();
     }
-
-    // public async Task<List<LerEntrevistaDTO>> ListarPorTipoEntrevista(string nome)
-    // {
-    //
-    // }
-
-    /*
-     $ adicionar em dto vaga => cargo
-bash: adicionar: command not found
-
-54930515831@D08S30-1362969 MINGW64 ~/Desktop/teste/NextHire_BackEnd/NextHire_API (fix/develop/context)
-$ adicionar em dto tipo entrevista id em entrevista
-bash: adicionar: command not found
-
-54930515831@D08S30-1362969 MINGW64 ~/Desktop/teste/NextHire_BackEnd/NextHire_API (fix/develop/context)
-$ adicionar em dto is_oauth em usuario dto
-bash: adicionar: command not found
-
-54930515831@D08S30-1362969 MINGW64 ~/Desktop/teste/NextHire_BackEnd/NextHire_API (fix/develop/context)
-$ wqwq\d
-
-
-
-
-
-
-     */
+ 
 
     public async Task<List<LerEntrevistaDTO>> EntrevistasHoje()
     {
@@ -130,7 +113,9 @@ private static DateTime NormalizarParaHorarioBrasilia(DateTime data)
     return DateTime.SpecifyKind(data, DateTimeKind.Unspecified);
 }
 
-public async Task<LerEntrevistaDTO> AdicionarEntrevista(CriarEntrevistaDTO dto)
+
+
+public async Task<LerEntrevistaDTO> AdicionarEntrevistaViaProcesso(CriarEntrevistaDTO dto)
 {
     if (string.IsNullOrWhiteSpace(dto.tituloEntrevista))
         throw new DomainException("O título da entrevista é obrigatório.");
@@ -148,6 +133,9 @@ public async Task<LerEntrevistaDTO> AdicionarEntrevista(CriarEntrevistaDTO dto)
     // List<int> candidatosQueryIds = candidatosQuery.Select(c => c.UsuarioId).ToList();
 
     List<int> idsUnicos = dto.CandidatosIds?.Distinct().ToList() ?? new List<int>();
+        Usuario? usuarioNome = await _usuarioRep.BuscarCandidatoPeloNome(dto.nomeCandidato);
+        candidatosQuery.Where(u => u.Nome.Trim().ToLower() == usuarioNome.Nome.Trim().ToLower());
+
 
     // bool existemIdsInvalidos = idsUnicos.Except(candidatosQueryIds).Any();
     // if (existemIdsInvalidos)

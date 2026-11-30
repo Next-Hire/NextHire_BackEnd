@@ -74,7 +74,7 @@ public partial class NextHireContext : DbContext
         modelBuilder.HasPostgresEnum<global::NextHire_API.Domains.EscalaTrabalhoEnum>(
             "public",
             "escala_trabalho_enum");
-        modelBuilder.HasPostgresEnum<global::NextHire_API.Domains.ModeloTrabaloEnum>(
+        modelBuilder.HasPostgresEnum<global::NextHire_API.Domains.ModeloTrabalhoEnum>(
             "public",
             "modelo_trabalho_enum");
         modelBuilder.HasPostgresEnum<global::NextHire_API.Domains.NivelPrioridadeEnum>(
@@ -752,6 +752,11 @@ public partial class NextHireContext : DbContext
                 .IsRequired()
                 .HasColumnType("jsonb")
                 .HasColumnName("idiomas_desejados");
+
+            entity.Property(e => e.Localizacao_Endereco)
+            .IsRequired()
+            .HasColumnType("character varying")
+            .HasColumnName("local_endereco");
             entity.Property(e => e.Remuneracao)
                 .HasPrecision(10, 2)
                 .HasColumnName("remuneracao");

@@ -31,9 +31,10 @@ public partial class Vaga
     public string Titulo { get; set; } = null!;
     public string? Cargo { get; set; }
 
+    public string Localizacao_Endereco { get; set; } = null!;
     public EscalaTrabalhoEnum EscalaVaga { get; set; }
 
-    public ModeloTrabaloEnum ModeloTrabalhoVaga { get; set; }
+    public ModeloTrabalhoEnum ModeloTrabalhoVaga { get; set; }
 
     public NivelPrioridadeEnum NivelPrioridadeVaga { get; set; }
 

@@ -145,7 +145,7 @@ namespace NextHireAPI.Applications.Services
                 throw new DomainException("Erro ao obter access token do Google");
 
             JsonDocument? tokenJson = JsonDocument.Parse(await tokenResponse.Content.ReadAsStringAsync());
-            string? accessToken = tokenJson.RootElement.GetProperty("access_token").GetString();
+            string? accessToken = tokenJson.RootElement.GetProperty("access_token").GetString() ;
 
             //  Busca os dados do perfil via OpenID Connect do Google
             HttpRequestMessage? userRequest = new HttpRequestMessage(HttpMethod.Get, "https://www.googleapis.com/oauth2/v3/userinfo");

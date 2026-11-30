@@ -45,12 +45,12 @@ namespace NextHire_API.Applications.Convertions.DomainToDto
                 : new AnalistaRHDTO(),
 
 
-                ListaCandidatos = entr.Candidato?.Select(c => new CandidatoDTO
+                ListaCandidatos = entr.Candidato?.Select(c => new CandidatoDTO_Resumido
                 {
                     candidatoId = c.UsuarioId,
                     nomeCandidato = c.Nome,
                     email = c.Email
-                }).ToList() ?? new List<CandidatoDTO>()
+                }).ToList() ?? new List<CandidatoDTO_Resumido>()
 
             };
         }

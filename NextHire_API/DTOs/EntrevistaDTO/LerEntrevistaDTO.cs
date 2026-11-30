@@ -43,7 +43,7 @@
 
         public int ProcessoSeletivoId { get; set; }
 
-        public List<CandidatoDTO> ListaCandidatos { get; set; } = new List<CandidatoDTO>();
+        public List<CandidatoDTO_Resumido> ListaCandidatos { get; set; } = new List<CandidatoDTO_Resumido>();
 
         public int tipoEntrevistaId { get; set; }
         public string nomeTipoEntrevista { get; set; }
@@ -66,6 +66,13 @@
 
         public List<string> contatos { get; set; } = new List<string>();
 
+    }
+
+    public class CandidatoDTO_Resumido
+    {
+        public int candidatoId { get; set; }
+        public string nomeCandidato { get; set; } = string.Empty!;
+        public string email { get; set; } = string.Empty!;
     }
 
 

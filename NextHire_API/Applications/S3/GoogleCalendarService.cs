@@ -1,58 +1,78 @@
-﻿using NextHire_API.Exceptions;
-using Google.Apis.Auth.OAuth2;
+﻿using Google.Apis.Auth.OAuth2;
+using Google.Apis.Auth.OAuth2.Flows;
+using Google.Apis.Auth.OAuth2.Responses;
 using Google.Apis.Calendar.v3;
 using Google.Apis.Calendar.v3.Data;
 using Google.Apis.Services;
+using NextHire_API.Exceptions;
 
 namespace NextHire_API.Applications.S3
 {
-
-
     public interface IGoogleCalendarRepository
     {
-        public Task<string> gerarURL(string titulo, DateTime inicio, DateTime fim);
+        Task<string> gerarURL(string titulo, DateTime inicio, DateTime fim);
     }
+
     public class GoogleCalendarService : IGoogleCalendarRepository
     {
-    private readonly IConfiguration _config;
+        private static string ObterEnv(string chave)
+        {
+            string? valor = Environment.GetEnvironmentVariable(chave);
 
+            if (string.IsNullOrWhiteSpace(valor))
+                throw new DomainException($"Variável de ambiente [{chave}] não configurada.");
 
-        public GoogleCalendarService(IConfiguration config) => _config = config;
+            return valor;
+        }
 
         public async Task<string> gerarURL(string titulo, DateTime inicio, DateTime fim)
         {
-            string credentialPath = _config["GoogleCalendar:CredentialsPath"]
-            ?? throw new DomainException("Caminho das credenciais do Google não configurado.");
+            string clientId = ObterEnv("GOOGLE_URL_ID_CLIENT_Calendario");
+            string clientSecret = ObterEnv("GOOGLE_URL_CLIENT_SECRET_Calendario");
+            string refreshToken = ObterEnv("GOOGLE_URL_REFRESH_TOKEN_Calendario");
 
-            // E-mail do usuário do Google Workspace que será personificado (obrigatório para gerar Meet)
-            string workspaceUserEmail = _config["GoogleCalendar:WorkspaceUserEmail"]
-                ?? throw new DomainException("E-mail do Workspace não configurado.");
-
-            GoogleCredential credential;
-            using (var stream = new FileStream(credentialPath, FileMode.Open, FileAccess.Read))
+            using var flow = new GoogleAuthorizationCodeFlow(new GoogleAuthorizationCodeFlow.Initializer
             {
-                credential = GoogleCredential.FromStream(stream)
-                    .CreateScoped(CalendarService.Scope.CalendarEvents)
-                    .CreateWithUser(workspaceUserEmail); // Domain-Wide Delegation
-            }
+                ClientSecrets = new ClientSecrets
+                {
+                    ClientId = clientId,
+                    ClientSecret = clientSecret
+                },
+                Scopes = new[] { CalendarService.Scope.CalendarEvents }
+            });
 
-            var service = new CalendarService(new BaseClientService.Initializer
+            var credential = new UserCredential(flow, "user", new TokenResponse
+            {
+                RefreshToken = refreshToken
+            });
+
+            using var service = new CalendarService(new BaseClientService.Initializer
             {
                 HttpClientInitializer = credential,
                 ApplicationName = "NextHire API"
             });
+
+            TimeZoneInfo fusoBr = TimeZoneInfo.FindSystemTimeZoneById("America/Sao_Paulo");
+
+            DateTimeOffset inicioBr = inicio.Kind == DateTimeKind.Utc
+                ? TimeZoneInfo.ConvertTime(new DateTimeOffset(inicio), fusoBr)
+                : new DateTimeOffset(DateTime.SpecifyKind(inicio, DateTimeKind.Unspecified), fusoBr.GetUtcOffset(inicio));
+
+            DateTimeOffset fimBr = fim.Kind == DateTimeKind.Utc
+                ? TimeZoneInfo.ConvertTime(new DateTimeOffset(fim), fusoBr)
+                : new DateTimeOffset(DateTime.SpecifyKind(fim, DateTimeKind.Unspecified), fusoBr.GetUtcOffset(fim));
 
             var novoEvento = new Event
             {
                 Summary = titulo,
                 Start = new EventDateTime
                 {
-                    DateTimeDateTimeOffset = new DateTimeOffset(inicio, TimeSpan.FromHours(-3)),
+                    DateTimeDateTimeOffset = inicioBr,
                     TimeZone = "America/Sao_Paulo"
                 },
                 End = new EventDateTime
                 {
-                    DateTimeDateTimeOffset = new DateTimeOffset(fim, TimeSpan.FromHours(-3)),
+                    DateTimeDateTimeOffset = fimBr,
                     TimeZone = "America/Sao_Paulo"
                 },
                 ConferenceData = new ConferenceData
@@ -69,12 +89,12 @@ namespace NextHire_API.Applications.S3
             };
 
             var request = service.Events.Insert(novoEvento, "primary");
-            request.ConferenceDataVersion = 1; // Obrigatório para criar o link do Meet
+            request.ConferenceDataVersion = 1;
 
             Event eventoCriado = await request.ExecuteAsync();
 
             if (string.IsNullOrEmpty(eventoCriado.HangoutLink))
-                throw new DomainException("O Google Calendar criou o evento, mas não retornou um link do Meet.");
+                throw new DomainException("O Google Calendar criou o evento, mas não retornou um link do meet.");
 
             return eventoCriado.HangoutLink;
         }

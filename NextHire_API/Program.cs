@@ -280,6 +280,9 @@ builder.Services.AddScoped<ITipoEntrevistaRepository, TipoEntrevistaRepository>(
 builder.Services.AddScoped<TipoEntrevistaService>();
 
 // Entrevistas
+builder.Services.AddScoped<ITipoEntrevistaRepository, TipoEntrevistaRepository>();
+builder.Services.AddScoped<TipoEntrevistaService>();
+
 builder.Services.AddScoped<IGoogleCalendarRepository, GoogleCalendarService>();
 builder.Services.AddScoped<IEntrevistaRepository, EntrevistaRepository>();
 builder.Services.AddScoped<EntrevistaService>();

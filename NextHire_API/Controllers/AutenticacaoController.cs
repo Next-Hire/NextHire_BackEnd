@@ -16,6 +16,7 @@ namespace NextHire.Controllers
     /// <summary>Endpoints de autenticação de usuários, responsáveis pela emissão do token JWT.</summary>
     [Route("api/v1/[controller]")]
     [ApiController]
+    [AllowAnonymous]
     public class AutenticacaoController : ControllerBase
     {
         private readonly AutenticacaoService _service;

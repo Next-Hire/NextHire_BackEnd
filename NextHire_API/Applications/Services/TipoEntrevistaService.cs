@@ -26,7 +26,7 @@ namespace NextHire_API.Applications.Services
         
         public async Task<List<ListarTipoEntrevista>> Listar()
         {
-            List < TipoEntrevista > listagemQuery = await _rep.Listar();
+            List <TipoEntrevista> listagemQuery = await _rep.Listar();
             if (listagemQuery == null || listagemQuery.Count == 0)
                 throw new DomainException("TipoEntrevista não encontrado");
 

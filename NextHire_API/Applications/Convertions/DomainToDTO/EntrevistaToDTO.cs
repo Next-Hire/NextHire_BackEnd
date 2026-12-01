@@ -16,13 +16,15 @@ namespace NextHire_API.Applications.Convertions.DomainToDto
 
             return new LerEntrevistaDTO_Resumida
             {
+                
                 entrevistaId = entr.EntrevistaId,
                 tituloEntrevista = entr.NomeEntrevista,
                 ProcessoSeletivoId = entr.ProcessoSeletivoId,
                 dataInicio = entr.HorarioInicio,
                 dataEncerra = entr.HorarioFim,
                 linkEntrevista = entr.EntrevistaLink,
-                isOnce = entr.is_Once,
+                isOnce = entr.IsOnlyOne,
+                statusEntrevista = entr.StatusEntrevista,
                 tipoEntrevistaId = entr.TipoEntrevistaId,
                 nomeTipoEntrevista = entr.TipoEntrevista?.Nome ?? string.Empty,
                 //nomeEntrevistador = nomeEntrevistador2
@@ -72,7 +74,7 @@ namespace NextHire_API.Applications.Convertions.DomainToDto
                 tipoEntrevistaId = entrevista.TipoEntrevistaId,
                 nomeTipoEntrevista = entrevista.TipoEntrevista?.Nome ?? string.Empty,
                 linkEntrevista = entrevista.EntrevistaLink,
-                isOnce = entrevista.is_Once,
+                isOnce = entrevista.IsOnlyOne,
                 ListaCandidatos = entrevista.Candidato?.Select(varAux =>
                 {
                     var info = varAux.InformacaoCandidato?.FirstOrDefault();

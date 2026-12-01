@@ -165,7 +165,7 @@ public async Task<LerEntrevistaDTO> AdicionarEntrevistaViaProcesso(CriarEntrevis
         ProcessoSeletivoId = dto.ProcessoSeletivoId,
         TipoEntrevistaId = dto.TipoEntrevistaId,
         EntrevistaLink = linkDaEntrevista,
-        is_Once = idsUnicos.Count <= 1,
+        IsOnlyOne = idsUnicos.Count <= 1,
         StatusEntrevista = true
     };
 

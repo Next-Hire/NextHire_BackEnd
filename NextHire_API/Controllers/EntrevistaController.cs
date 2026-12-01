@@ -1,4 +1,5 @@
 ﻿using Google;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using NextHire_API.Applications.Services;
@@ -42,6 +43,7 @@ namespace NextHire_API.Controllers
         /// <response code="200">Retorna a lista de entrevistas (pode ser vazia caso não haja registros).</response>
         /// <response code="400">Erro de regra de negócio ao consultar as entrevistas.</response>
         [HttpGet("resumida")]
+        [AllowAnonymous]
         [ProducesResponseType(typeof(List<LerEntrevistaDTO_Resumida>), StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         public async Task<ActionResult<List<LerEntrevistaDTO_Resumida>>> ListagemResumida()

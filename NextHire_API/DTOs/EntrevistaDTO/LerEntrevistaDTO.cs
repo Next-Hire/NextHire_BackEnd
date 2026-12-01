@@ -38,6 +38,8 @@
         public DateTime? dataInicio { get; set; }
 
         public DateTime? dataEncerra { get; set; }
+        
+        public bool? statusEntrevista { get; set; }
 
         
 

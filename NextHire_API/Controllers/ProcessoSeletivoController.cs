@@ -59,7 +59,7 @@ namespace NextHire_API.Controllers
 
 
         [HttpGet("Empresa/{empresaId}")]
-        [Authorize(Roles="AnalistaRh,Gestor")]
+        [Authorize(Roles="AnalistaRh,Gestor, Adm")]
         [SwaggerOperation(Summary = "Listar todos os processos seletivos de uma empresa", Description = "Retorna todos os processos seletivos da empresa cadastrados no sistema. Requer perfil de Gestor/AnalistaRH.")]
         [SwaggerResponse(200, "Processos seletivos listados com sucesso.", typeof(List<ListarProcessoSeletivoDto>))]
         [SwaggerResponse(400, "Erro ao listar os processos seletivos.")]

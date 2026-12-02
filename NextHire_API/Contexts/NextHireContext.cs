@@ -76,6 +76,9 @@ public partial class NextHireContext : DbContext
         modelBuilder.HasPostgresEnum<global::NextHire_API.Domains.ModeloTrabalhoEnum>(
             "public",
             "modelo_trabalho_enum");
+        modelBuilder.HasPostgresEnum<global::NextHire_API.Domains.RegimeContratualEnum>(
+            "public",
+            "regime_contratual_enum");
         modelBuilder.HasPostgresEnum<global::NextHire_API.Domains.ModeloVagaEnum>(
             "public",
             "modelo_vaga_enum");
@@ -764,6 +767,8 @@ public partial class NextHireContext : DbContext
                 .IsRequired()
                 .HasColumnType("character varying")
                 .HasColumnName("local_endereco");
+            entity.Property(e => e.RegimeContratual)
+                .HasColumnName("regime_contratual");
             entity.Property(e => e.Remuneracao)
                 .HasPrecision(10, 2)
                 .HasColumnName("remuneracao");

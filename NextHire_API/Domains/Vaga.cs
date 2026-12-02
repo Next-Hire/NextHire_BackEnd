@@ -24,6 +24,8 @@ public partial class Vaga
 
     public string LocalEndereco { get; set; } = null!;
 
+    public RegimeContratualEnum RegimeContratual { get; set; }
+
     public decimal Remuneracao { get; set; }
 
     public int SetorId { get; set; }

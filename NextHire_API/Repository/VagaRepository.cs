@@ -29,6 +29,7 @@ namespace NextHire_API.Repository
             => await OrdemImportancia(_context.Vaga
                 .Include(v => v.AnalistaRhNavigation)
                 .Include(v => v.Empresa))
+                .Include(v => v.CurriculoVaga)
                 .Include(v => v.Setor)
                     .ThenInclude(s => s.AreaOcupacao)
                 .Include(v => v.HabilidadeVaga)
@@ -39,6 +40,7 @@ namespace NextHire_API.Repository
             => await OrdemImportancia(_context.Vaga
                 .Include(v => v.Empresa)
                 .Include(v => v.AnalistaRhNavigation)
+                .Include(v => v.CurriculoVaga)
                 .Include(v => v.Setor)
                     .ThenInclude(s => s.AreaOcupacao)
                 .Include(v => v.HabilidadeVaga)
@@ -50,6 +52,7 @@ namespace NextHire_API.Repository
             => await OrdemImportancia(_context.Vaga
                 .Include(v => v.Empresa)
                 .Include(v => v.AnalistaRhNavigation)
+                .Include(v => v.CurriculoVaga)
                 .Include(v => v.Setor)
                     .ThenInclude(s => s.AreaOcupacao)
                 .Include(v => v.HabilidadeVaga)
@@ -61,6 +64,7 @@ namespace NextHire_API.Repository
             => await _context.Vaga
                 .Include(v => v.Empresa)
                 .Include(v => v.AnalistaRhNavigation)
+                .Include(v => v.CurriculoVaga)
                 .Include(v => v.Setor)
                     .ThenInclude(s => s.AreaOcupacao)
                 .Include(v => v.HabilidadeVaga)
@@ -72,6 +76,7 @@ namespace NextHire_API.Repository
             => await OrdemImportancia(_context.Vaga
                 .Include(v => v.Empresa)
                 .Include(v => v.AnalistaRhNavigation)
+                .Include(v => v.CurriculoVaga)
                 .Include(v => v.Setor)
                     .ThenInclude(s => s.AreaOcupacao)
                 .Include(v => v.HabilidadeVaga)
@@ -83,6 +88,7 @@ namespace NextHire_API.Repository
             => await OrdemImportancia(_context.Vaga
                 .Include(v => v.Empresa)
                 .Include(v => v.AnalistaRhNavigation)
+                .Include(v => v.CurriculoVaga)
                 .Include(v => v.Setor)
                     .ThenInclude(s => s.AreaOcupacao)
                 .Include(v => v.HabilidadeVaga)

@@ -32,10 +32,18 @@ namespace NextHire_API.Applications.Convertions
                 Titulo = vaga.Titulo,
                 cargo = vaga.Cargo,
                 localEndereco = vaga.LocalEndereco,
+                regimeContratual = NomeRegimeContratual(vaga.RegimeContratual),
                 modeloTrabalho = vaga.ModeloTrabalhoVaga.ToString(),
                 escalaTrabalho = vaga.EscalaVaga.ToString().TrimStart('_'),
-                habilidades = vaga.HabilidadeVaga?.Select(h => h.Habilidade.Nome).ToList() ?? new(),
-                codHabilidade = vaga.HabilidadeVaga?.Select(h => h.Habilidade.Codigo).ToList() ?? new()
+                habilidades = vaga.HabilidadeVaga?.Select(h => new HabilidadeVagaDto
+                {
+                    HabilidadeId = h.HabilidadeId,
+                    Nome = h.Habilidade.Nome,
+                    Codigo = h.Habilidade.Codigo,
+                    NivelHabilidade = h.NivelHabilidade
+                }).ToList() ?? new(),
+                codHabilidade = vaga.HabilidadeVaga?.Select(h => h.Habilidade.Codigo).ToList() ?? new(),
+                totalIncritos = vaga.CurriculoVaga.Count()
             };
         }
 
@@ -79,6 +87,20 @@ namespace NextHire_API.Applications.Convertions
                 LocalEndereco = vaga.LocalEndereco
             };
         }
+
+        /// <summary>Retorna o rótulo do regime contratual como exibido no banco/frontend.</summary>
+        public static string NomeRegimeContratual(RegimeContratualEnum regime)
+            => regime switch
+            {
+                RegimeContratualEnum.CLT => "CLT",
+                RegimeContratualEnum.PJ => "PJ",
+                RegimeContratualEnum.Estagio => "Estágio",
+                RegimeContratualEnum.Temporario => "Temporário",
+                RegimeContratualEnum.JovemAprendiz => "Jovem aprendiz",
+                RegimeContratualEnum.Freelancer => "Freelancer",
+                RegimeContratualEnum.Externo => "Externo",
+                _ => regime.ToString()
+            };
 
         /// <summary>Converte a string técnica do nível de prioridade para o enum do PostgreSQL.</summary>
         public static NivelPrioridadeEnum ConverterNivelPrioridade(string valor)

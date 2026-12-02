@@ -41,11 +41,7 @@ namespace NextHire_API.Applications.Email
 
         public async Task EnviarAsync(EmailMessage mensagem, CancellationToken cancellationToken = default)
         {
-            if (string.IsNullOrWhiteSpace(mensagem.Destinatario) || !mensagem.Destinatario.Contains('@'))
-            {
-                _logger.LogWarning("E-mail descartado: destinatário inválido para o template {Template}", mensagem.Template);
-                return;
-            }
+            if (!DestinatarioValido(mensagem)) return;
 
             string dedupe = string.IsNullOrWhiteSpace(mensagem.DedupeKey)
                 ? $"{mensagem.Template}:{mensagem.Destinatario}:{Guid.NewGuid():N}"
@@ -61,46 +57,80 @@ namespace NextHire_API.Applications.Email
             await TentarEnviarAsync(id.Value, mensagem, 0, cancellationToken);
         }
 
+        /// <summary>
+        /// Envia o e-mail imediatamente, sem passar pela outbox. Usado para
+        /// mensagens transacionais que carregam anexos (ex.: PDF da vaga).
+        /// </summary>
+        public async Task EnviarDiretoAsync(EmailMessage mensagem, CancellationToken cancellationToken = default)
+        {
+            if (!DestinatarioValido(mensagem)) return;
+
+            await EnviarSmtpAsync(mensagem, cancellationToken);
+            _logger.LogInformation("E-mail enviado (direto): template={Template} destinatario={Destinatario}", mensagem.Template, mensagem.Destinatario);
+        }
+
+        private bool DestinatarioValido(EmailMessage mensagem)
+        {
+            if (!string.IsNullOrWhiteSpace(mensagem.Destinatario) && mensagem.Destinatario.Contains('@'))
+                return true;
+
+            _logger.LogWarning("E-mail descartado: destinatário inválido para o template {Template}", mensagem.Template);
+            return false;
+        }
+
+        private async Task EnviarSmtpAsync(EmailMessage mensagem, CancellationToken cancellationToken)
+        {
+            (string html, string texto) = EmailTemplateRenderer.Render(_raizTemplates, mensagem.Template, mensagem.Dados);
+
+            using var mail = new MailMessage
+            {
+                From = new MailAddress(_remetente, _nomeRemetente),
+                Subject = mensagem.Assunto,
+                Body = html,
+                IsBodyHtml = true
+            };
+
+            if (!string.IsNullOrWhiteSpace(texto))
+                mail.AlternateViews.Add(AlternateView.CreateAlternateViewFromString(texto, null, "text/plain"));
+
+            foreach (EmailAnexo anexo in mensagem.Anexos)
+            {
+                if (anexo.Conteudo.Length == 0) continue;
+
+                var stream = new MemoryStream(anexo.Conteudo);
+                mail.Attachments.Add(new Attachment(stream, anexo.Nome, anexo.ContentType));
+            }
+
+            string destinatario = mensagem.Destinatario;
+            string? nomeDestinatario = mensagem.NomeDestinatario;
+            string redirecionamento = Ambiente("EMAIL_DEV_REDIRECT", string.Empty);
+
+            if (!string.IsNullOrWhiteSpace(redirecionamento))
+            {
+                nomeDestinatario = $"[TESTE para {mensagem.Destinatario}] {mensagem.NomeDestinatario}".Trim();
+                destinatario = redirecionamento;
+            }
+
+            mail.To.Add(new MailAddress(destinatario, nomeDestinatario));
+
+            if (!string.IsNullOrWhiteSpace(mensagem.ResponderPara))
+                mail.ReplyToList.Add(mensagem.ResponderPara);
+
+            using var smtp = new SmtpClient(_host, _porta)
+            {
+                EnableSsl = _ssl,
+                Timeout = 15000,
+                Credentials = new NetworkCredential(_usuario, _senha)
+            };
+
+            await smtp.SendMailAsync(mail, cancellationToken);
+        }
+
         private async Task TentarEnviarAsync(int id, EmailMessage mensagem, int tentativas, CancellationToken cancellationToken)
         {
             try
             {
-                (string html, string texto) = EmailTemplateRenderer.Render(_raizTemplates, mensagem.Template, mensagem.Dados);
-
-                var mail = new MailMessage
-                {
-                    From = new MailAddress(_remetente, _nomeRemetente),
-                    Subject = mensagem.Assunto,
-                    Body = html,
-                    IsBodyHtml = true
-                };
-
-                if (!string.IsNullOrWhiteSpace(texto))
-                    mail.AlternateViews.Add(AlternateView.CreateAlternateViewFromString(texto, null, "text/plain"));
-
-                string destinatario = mensagem.Destinatario;
-                string? nomeDestinatario = mensagem.NomeDestinatario;
-                string redirecionamento = Ambiente("EMAIL_DEV_REDIRECT", string.Empty);
-
-                if (!string.IsNullOrWhiteSpace(redirecionamento))
-                {
-                    nomeDestinatario = $"[TESTE para {mensagem.Destinatario}] {mensagem.NomeDestinatario}".Trim();
-                    destinatario = redirecionamento;
-                }
-
-                mail.To.Add(new MailAddress(destinatario, nomeDestinatario));
-
-                if (!string.IsNullOrWhiteSpace(mensagem.ResponderPara))
-                    mail.ReplyToList.Add(mensagem.ResponderPara);
-
-                using var smtp = new SmtpClient(_host, _porta)
-                {
-                    EnableSsl = _ssl,
-                    Timeout = 15000,
-                    Credentials = new NetworkCredential(_usuario, _senha)
-                };
-
-                await smtp.SendMailAsync(mail, cancellationToken);
+                await EnviarSmtpAsync(mensagem, cancellationToken);
                 await _outbox.MarcarEnviadoAsync(id, cancellationToken);
                 _logger.LogInformation("E-mail enviado: template={Template} destinatario={Destinatario}", mensagem.Template, mensagem.Destinatario);
             }

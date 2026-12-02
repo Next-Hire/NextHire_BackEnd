@@ -129,6 +129,53 @@ namespace NextHireAPI.Controllers
             }
         }
 
+        /// <summary>Gera e retorna o PDF com os detalhes da vaga.</summary>
+        /// <param name="vagaId">ID da vaga.</param>
+        /// <returns>Arquivo PDF da vaga.</returns>
+        [HttpGet("{vagaId}/pdf")]
+        [Authorize(Roles = "AnalistaRh,Adm")]
+        [SwaggerOperation(Summary = "Baixa o PDF da vaga", Description = "Gera o PDF com os detalhes da vaga a partir do ID e o retorna como download. Requer perfil de Analista de RH ou Adm.")]
+        [SwaggerResponse(200, "PDF gerado com sucesso.")]
+        [SwaggerResponse(404, "Vaga não encontrada.")]
+        public async Task<IActionResult> BaixarPdf(int vagaId)
+        {
+            try
+            {
+                byte[] pdf = await _service.GerarPdf(vagaId);
+                return File(pdf, "application/pdf", $"vaga-{vagaId}.pdf");
+            }
+            catch (DomainException ex)
+            {
+                return NotFound(ex.Message);
+            }
+        }
+
+        /// <summary>Envia a vaga por e-mail para todos os gestores vinculados, com PDF em anexo e link do app.</summary>
+        /// <param name="vagaId">ID da vaga que será enviada.</param>
+        /// <returns>Quantidade de gestores notificados.</returns>
+        [HttpPost("{vagaId}/enviar-gestores")]
+        [Authorize(Roles = "AnalistaRh,Adm")]
+        [SwaggerOperation(Summary = "Envia a vaga para os gestores", Description = "Gera um PDF com os detalhes da vaga e envia por e-mail para todos os gestores vinculados à vaga, incluindo o link de visualização no app. Requer perfil de Analista de RH ou Adm.")]
+        [SwaggerResponse(200, "E-mails enviados com sucesso.")]
+        [SwaggerResponse(400, "Vaga inexistente ou sem gestores vinculados.")]
+        public async Task<IActionResult> EnviarParaGestores(int vagaId)
+        {
+            try
+            {
+                int enviados = await _service.EnviarParaGestores(vagaId);
+
+                return Ok(new
+                {
+                    mensagem = $"{enviados} e-mail(s) enviado(s) para os gestores da vaga.",
+                    enviados
+                });
+            }
+            catch (DomainException ex)
+            {
+                return BadRequest(ex.Message);
+            }
+        }
+
         /// <summary>Cadastra uma nova vaga no sistema.</summary>
         /// <param name="vaga">Dados da vaga: título, descrição, empresa, setor, analista responsável, remuneração, tipo da vaga, prioridade, idiomas e data de fechamento.</param>
         /// <returns>Mensagem de confirmação do cadastro.</returns>

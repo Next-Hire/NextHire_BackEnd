@@ -38,8 +38,28 @@ namespace NextHire_API.Controllers
         }
 
 
+        [HttpGet("listagem_Total")]
+        [Authorize(Roles = "AnalistaRh,Gestor")]
+        [SwaggerOperation(Summary = "Listar todos os processos seletivos", Description = "Retorna todos os processos seletivos cadastradas no sistema. Requer perfil de Gestor/AnalistaRH.")]
+        [SwaggerResponse(200, "Processos seletivos listados com sucesso.", typeof(List<ListarProcessoSeletivoDto>))]
+        [SwaggerResponse(400, "Erro ao listar os processos seletivos.")]
+        public async Task<ActionResult<ListarProcessoSeletivoDto_TT>> ListarPorcessosSeletivosTotais()
+        {
+            try
+            {
+                List<ListarProcessoSeletivoDto_TT> processos = await _service.ListarProcessosSeletivosTOTAL();
+                return Ok(processos);
+                //return Ok(processos.Paginar(pagina, tamanhoPagina));
+            }
+            catch (DomainException ex)
+            {
+                return NotFound(ex.Message);
+            }
+        }
+
+
         [HttpGet("Empresa/{empresaId}")]
-        [Authorize(Roles="AnalistaRh,Gestor")]
+        [Authorize(Roles="AnalistaRh,Gestor, Adm")]
         [SwaggerOperation(Summary = "Listar todos os processos seletivos de uma empresa", Description = "Retorna todos os processos seletivos da empresa cadastrados no sistema. Requer perfil de Gestor/AnalistaRH.")]
         [SwaggerResponse(200, "Processos seletivos listados com sucesso.", typeof(List<ListarProcessoSeletivoDto>))]
         [SwaggerResponse(400, "Erro ao listar os processos seletivos.")]
@@ -54,6 +74,8 @@ namespace NextHire_API.Controllers
                 return NotFound(ex.Message);
             }
         }
+
+
 
         [HttpGet("Empresa/Setor/{setorId}")]
         [Authorize(Roles="AnalistaRh,Gestor")]

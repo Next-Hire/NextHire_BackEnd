@@ -44,13 +44,13 @@ namespace NextHire_API.Controllers
         /// <response code="400">Erro de regra de negócio ao consultar as entrevistas.</response>
         [HttpGet("resumida")]
         [AllowAnonymous]
-        [ProducesResponseType(typeof(List<LerEntrevistaDTO_Resumida>), StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(List<LerEntrevistaDTO_Resumida3>), StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
-        public async Task<ActionResult<List<LerEntrevistaDTO_Resumida>>> ListagemResumida()
+        public async Task<ActionResult<List<LerEntrevistaDTO_Resumida3>>> ListagemResumida()
         {
             try
             {
-                List<LerEntrevistaDTO_Resumida> entrevistas = await _service.ListagemResumida();
+                List<LerEntrevistaDTO_Resumida3> entrevistas = await _service.ListagemResumida();
                 return Ok(entrevistas);
             }
             catch (DomainException ex)

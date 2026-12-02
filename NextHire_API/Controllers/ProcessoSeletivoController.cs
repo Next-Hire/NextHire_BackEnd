@@ -161,6 +161,7 @@ namespace NextHire_API.Controllers
         }
 
         [HttpGet("ProcessoSeletivo/status/{status}")]
+        [AllowAnonymous]
         [SwaggerOperation(Summary = "Listar todos os processos seletivos por status", Description = "Retorna todos os processos seletivos por status cadastradas no sistema. Requer perfil de Gestor/AnalistaRH.")]
         [SwaggerResponse(200, "Processos seletivos listados com sucesso.", typeof(List<ListarProcessoSeletivoDto>))]
         [SwaggerResponse(400, "Erro ao listar os processos seletivos.")]

@@ -26,6 +26,7 @@ namespace NextHire_API.DTOs.VagaDTO
         public int EmpresaId { get; set; }
 
         public string NomeSetor { get; set; }
+
         public int SetorId { get; set; }
 
         public string NomeArea { get; set; }

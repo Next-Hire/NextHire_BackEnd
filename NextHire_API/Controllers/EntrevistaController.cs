@@ -23,6 +23,7 @@ namespace NextHire_API.Controllers
 
         // GET: api/Entrevista
         [HttpGet]
+        [AllowAnonymous]
         public async Task<ActionResult<List<LerEntrevistaDTO>>> Listar([FromQuery] int? pagina, [FromQuery] int? tamanhoPagina)
         {
             try
@@ -67,6 +68,7 @@ namespace NextHire_API.Controllers
         /// <response code="200">Retorna as entrevistas filtradas pelo status.</response>
         /// <response code="404">Nenhuma entrevista encontrada para o status informado.</response>
         [HttpGet("status")]
+        [AllowAnonymous]
         public async Task<ActionResult<List<LerEntrevistaDTO>>> ListarPorStatus(bool status)
         {
             try
@@ -83,6 +85,7 @@ namespace NextHire_API.Controllers
 
         // GET: api/Entrevista/hoje
         [HttpGet("hoje")]
+        [AllowAnonymous]
         public async Task<ActionResult<List<LerEntrevistaDTO>>> EntrevistasHoje()
         {
             try

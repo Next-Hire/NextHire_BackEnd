@@ -42,56 +42,23 @@ public class CandidatoProcessoSeletivoService
 
         return CandidatoProcessoSeletivoToDTO.LerPainel(processo, relacoes, totalCandidatos);
     }
-private static int? CalcularPercentual(
-    List<CandidatoQuestao> respostas,
-    ClassificacaoQuestaoEnum classificacao)
-{
-    var objetivas = respostas
-        .Where(r => r.Questao.ClasssificacaoQuestao == classificacao
-                 && r.Questao.TipoQuestao != TipoQuestaoEnum.Dissertativa)
-        .ToList();
+    
+    public async Task<PainelProcessoSeletivoDTO2> ObterPainelCandidatosV2(
+        int processoSeletivoId,
+        string? busca = null)
+    {
+        if (processoSeletivoId <= 0)
+            throw new DomainException("O ID do processo seletivo deve ser maior que zero.");
 
-    if (objetivas.Count == 0)
-        return null;
+        var processo = await _processoSeletivoRepository.BuscarProcessoSeletivoPorId(processoSeletivoId)
+                       ?? throw new DomainException("Processo seletivo não encontrado.");
 
-    // Reaproveita o conversor que você já implementou no projeto
-    var corrigidas = objetivas
-        .Select(CandidatoQuestaoToDto.LerComGabarito)
-        .Where(dto => dto.acertou.HasValue)
-        .ToList();
+        var totalCandidatos = await _rep.ContarCandidatosDoProcesso(processoSeletivoId);
+        // Troque ListarCandidatosPainel por ListarCandidatosPainel2:
+        var relacoes = await _rep.ListarCandidatosPainel2(processoSeletivoId, processo.VagaId, busca);
 
-    if (corrigidas.Count == 0)
-        return null;
-
-    var acertos = corrigidas.Count(dto => dto.acertou == true);
-    return (int)Math.Round((double)acertos / corrigidas.Count * 100);
-}
-
-private static string DefinirProgresso(
-    StatusRelacaoEnum statusRelacao,
-    bool temEntrevista,
-    bool possuiAvaliacaoIa,
-    bool respondeuQuestoes)
-{
-    if (statusRelacao == StatusRelacaoEnum.Avanca && !temEntrevista) return "Aprovado";
-    if (statusRelacao == StatusRelacaoEnum.NaoAvanca) return "Não Avança";
-    if (temEntrevista) return "Entrevista Agendada";
-    if (possuiAvaliacaoIa) return "Análise de IA";
-    if (respondeuQuestoes) return "Teste Técnico";
-    return "Inscrito";
-}
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
+        return CandidatoProcessoSeletivoToDTOV2.LerPainel(processo, relacoes, totalCandidatos);
+    }
     
     public async Task<List<LerCandidatoProcessoDTO>> Listar()
     {

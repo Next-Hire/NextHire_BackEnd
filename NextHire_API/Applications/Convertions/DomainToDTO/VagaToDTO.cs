@@ -76,7 +76,8 @@ namespace NextHire_API.Applications.Convertions
                 Titulo = vaga.Titulo,
                 SetorId = vaga.SetorOcupacaoId,
                 Cargo = vaga.Cargo,
-                LocalEndereco = vaga.LocalEndereco
+                LocalEndereco = vaga.LocalEndereco,
+                HabilidadeVaga = vaga.GestoresIds.Select(g => new HabilidadeVaga { HabilidadeId = g }).ToList()
             };
         }
 

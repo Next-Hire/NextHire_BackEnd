@@ -1,4 +1,3 @@
-
 using System.Collections.Concurrent;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.RateLimiting;
@@ -47,7 +46,7 @@ namespace NextHireAPI.Controllers
         /// <summary>Lista os funcionários vinculados a uma empresa específica.</summary>
         /// <param name="empresaId">ID da empresa cujos funcionários serão listados.</param>
         /// <returns>Lista de funcionários da empresa informada.</returns>
-        [HttpGet("funcionarios")]
+        [HttpGet("funcionarios/empresa/{empresaId}")]
         [Authorize(Roles = "AnalistaRh,Adm")]
         [SwaggerOperation(Summary = "Lista os funcionários de uma empresa", Description = "Retorna os funcionários vinculados ao ID da empresa informado. Requer perfil de Analista de RH ou Adm.")]
         [SwaggerResponse(200, "Funcionários listados com sucesso.", typeof(List<ListarFuncionarioDto>))]

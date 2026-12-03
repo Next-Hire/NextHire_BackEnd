@@ -26,6 +26,73 @@ public class CandidatoProcessoSeletivoService
         _notifications = notifications;
     }
     
+    
+    public async Task<PainelProcessoSeletivoDTO> ObterPainelCandidatos(
+        int processoSeletivoId,
+        string? busca = null)
+    {
+        if (processoSeletivoId <= 0)
+            throw new DomainException("O ID do processo seletivo deve ser maior que zero.");
+
+        var processo = await _processoSeletivoRepository.BuscarProcessoSeletivoPorId(processoSeletivoId)
+                       ?? throw new DomainException("Processo seletivo não encontrado.");
+
+        var totalCandidatos = await _rep.ContarCandidatosDoProcesso(processoSeletivoId);
+        var relacoes = await _rep.ListarCandidatosPainel(processoSeletivoId, processo.VagaId, busca);
+
+        return CandidatoProcessoSeletivoToDTO.LerPainel(processo, relacoes, totalCandidatos);
+    }
+private static int? CalcularPercentual(
+    List<CandidatoQuestao> respostas,
+    ClassificacaoQuestaoEnum classificacao)
+{
+    var objetivas = respostas
+        .Where(r => r.Questao.ClasssificacaoQuestao == classificacao
+                 && r.Questao.TipoQuestao != TipoQuestaoEnum.Dissertativa)
+        .ToList();
+
+    if (objetivas.Count == 0)
+        return null;
+
+    // Reaproveita o conversor que você já implementou no projeto
+    var corrigidas = objetivas
+        .Select(CandidatoQuestaoToDto.LerComGabarito)
+        .Where(dto => dto.acertou.HasValue)
+        .ToList();
+
+    if (corrigidas.Count == 0)
+        return null;
+
+    var acertos = corrigidas.Count(dto => dto.acertou == true);
+    return (int)Math.Round((double)acertos / corrigidas.Count * 100);
+}
+
+private static string DefinirProgresso(
+    StatusRelacaoEnum statusRelacao,
+    bool temEntrevista,
+    bool possuiAvaliacaoIa,
+    bool respondeuQuestoes)
+{
+    if (statusRelacao == StatusRelacaoEnum.Avanca && !temEntrevista) return "Aprovado";
+    if (statusRelacao == StatusRelacaoEnum.NaoAvanca) return "Não Avança";
+    if (temEntrevista) return "Entrevista Agendada";
+    if (possuiAvaliacaoIa) return "Análise de IA";
+    if (respondeuQuestoes) return "Teste Técnico";
+    return "Inscrito";
+}
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
     public async Task<List<LerCandidatoProcessoDTO>> Listar()
     {
         List<CandidatoProcessoSeletivo> lista = await _rep.Listar();

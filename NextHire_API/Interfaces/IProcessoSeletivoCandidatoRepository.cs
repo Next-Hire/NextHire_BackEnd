@@ -17,5 +17,10 @@ public interface IProcessoSeletivoCandidatoRepository
     public Task<CandidatoProcessoSeletivo> AtualizarCandidatoProcesso(int candidatoId, int processoSeletivoId, CandidatoProcessoSeletivo candProcesso);
     public Task<CandidatoProcessoSeletivo> RemoverCandidatoProcesso(int id, int processoSeletivoId);
 
+    
+    
+    
+    public Task<List<CandidatoProcessoSeletivo>> ListarCandidatosPainel(int processoId, int vagaId, string? busca = null);
+     public Task<int> ContarCandidatosDoProcesso(int processoSeletivoId);
 
 }

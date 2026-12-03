@@ -27,5 +27,7 @@ namespace NextHire_API.Interfaces
         Task<int> ContarCandidatosValidos(List<int> candidatosIds);
 
         public Task<Entrevista> AdicionarEntrevista2(Entrevista entr, List<int> candidatosIds);
+        
+        public Task<List<Entrevista>> ListarPorEmpresa(int empresaId);
     }
 }

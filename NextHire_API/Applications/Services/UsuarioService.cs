@@ -54,6 +54,16 @@ namespace NextHireAPI.Applications.Services
                 .ToList();
         }
 
+        public async Task<List<ListarCandidatoDtoResumo>> ListarCandidatoResumido()
+        {
+            List<Usuario> candidatos = await _repository.ListarCandidatos()
+                                       ?? throw new DomainException("Nenhum funcionario localizado.");
+
+            return candidatos
+                .Select(e => UsuarioToDto.CandidatoDtoResumo(e))
+                .ToList();
+        }
+
         public async Task<ListarFuncionarioDto> BuscarFuncionarioPorId(int funcionarioId)
         {
             var funcionario = UsuarioToDto.FuncionarioToDto(await _repository.BuscarFuncionarioPorId(funcionarioId))

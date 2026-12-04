@@ -45,6 +45,16 @@ namespace NextHireAPI.Convertions.DomainToDTO
             };
         }
 
+        public static ListarCandidatoDtoResumo CandidatoDtoResumo(Usuario usuario)
+            => new ListarCandidatoDtoResumo()
+            {
+                CandidatoId = usuario.UsuarioId,
+                Email = usuario.Email,
+                Nome = usuario.Nome,
+                StatusUsuario = usuario.StatusUsuario ?? true,
+                TipoUsuario = usuario.TipoUsuario
+            };
+
         public static ListarCandidatoDto CandidatoToDto(Usuario usuario)
         {
             //? Limpa as referências de volta (candidato) das coleções aninhadas

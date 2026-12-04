@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using NextHire_API.Contexts;
 using NextHire_API.Domains;
 using NextHire_API.Interfaces;
@@ -41,6 +42,7 @@ namespace NextHire_API.Repository
         public InformacaoCandidato BuscarPorCandidato(int candidatoId)
         {
             return _context.InformacaoCandidato
+                //.Include(varAux => varAux.curr)
                 .FirstOrDefault(i => i.CandidatoId == candidatoId);
         }
 

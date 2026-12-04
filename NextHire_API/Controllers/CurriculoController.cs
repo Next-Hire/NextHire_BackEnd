@@ -51,6 +51,21 @@ namespace NextHire_API.Controllers
             }
         }
 
+        [HttpGet("buscarPorCandidatoId/{candidatoId}")]
+        public async Task<ActionResult<LerCurriculoCandidatoDTO>> ListarPorCandidatoId(int candidatoId)
+        {
+            try
+            {
+                LerCurriculoCandidatoDTO listarDTO = await _curriculoService.BuscarPorCandidatoId(candidatoId);
+                return Ok(listarDTO);
+            }
+
+            catch(DomainException ex)
+            {
+                return NotFound(ex.Message);
+            }
+        }
+
 
         [HttpPost("CriarCurriculoCandidato/candidato/{candidatoId}/json")]
         public async Task<ActionResult<LerCurriculoCandidatoDTO>> Criar(int candidatoId, [FromBody] CriarCurriculoDTO criarDTO)

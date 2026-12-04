@@ -42,7 +42,8 @@ namespace NextHire_API.Controllers
         /// <param name="id">ID do registro de informações desejado.</param>
         /// <returns>Dados das informações pessoais do registro informado.</returns>
         [HttpGet("{id:int}")]
-        [Authorize(Roles = "Candidato,Gestor,AnalistaRh,Adm")]
+        //[Authorize(Roles = "Candidato,Gestor,AnalistaRh,Adm")]
+        [AllowAnonymous]
         [SwaggerOperation(Summary = "Busca informações do candidato por ID", Description = "Retorna as informações pessoais vinculadas ao ID do registro informado. Requer perfil de Candidato, Gestor, Analista de RH ou Adm.")]
         [SwaggerResponse(200, "Informações encontradas.", typeof(ListarInformacaoCandidatoDto))]
         [SwaggerResponse(404, "Registro de informações não encontrado.")]
@@ -67,7 +68,8 @@ namespace NextHire_API.Controllers
         /// <param name="candidatoId">ID do usuário candidato cujas informações serão retornadas.</param>
         /// <returns>Dados das informações pessoais do candidato informado.</returns>
         [HttpGet("candidato/{candidatoId:int}")]
-        [Authorize(Roles = "Candidato,Gestor,AnalistaRh,Adm")]
+        //[Authorize(Roles = "Candidato,Gestor,AnalistaRh,Adm")]
+        [AllowAnonymous]
         [SwaggerOperation(Summary = "Busca informações pelo ID do candidato", Description = "Retorna as informações pessoais vinculadas ao ID do usuário candidato informado. Requer perfil de Candidato, Gestor, Analista de RH ou Adm.")]
         [SwaggerResponse(200, "Informações encontradas.", typeof(ListarInformacaoCandidatoDto))]
         [SwaggerResponse(404, "Nenhuma informação encontrada para o candidato informado.")]

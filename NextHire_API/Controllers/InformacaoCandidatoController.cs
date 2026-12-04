@@ -74,11 +74,11 @@ namespace NextHire_API.Controllers
         [SwaggerResponse(200, "Informações encontradas.", typeof(ListarInformacaoCandidatoDto))]
         [SwaggerResponse(404, "Nenhuma informação encontrada para o candidato informado.")]
         [SwaggerResponse(400, "ID do candidato inválido.")]
-        public IActionResult BuscarPorCandidato(int candidatoId)
+        public async Task<IActionResult> BuscarPorCandidato(int candidatoId)
         {
             try
             {
-                return Ok(_service.BuscarPorCandidato(candidatoId));
+                return Ok(await _service.BuscarPorCandidato(candidatoId));
             }
             catch (KeyNotFoundException ex)
             {
@@ -98,15 +98,16 @@ namespace NextHire_API.Controllers
         [SwaggerOperation(Summary = "Adiciona informações do candidato", Description = "Cria um novo registro de informações pessoais para o candidato informado. Requer perfil de Candidato ou Adm.")]
         [SwaggerResponse(201, "Informações cadastradas com sucesso.", typeof(ListarInformacaoCandidatoDto))]
         [SwaggerResponse(400, "Dados inválidos para o cadastro das informações.")]
-        public IActionResult Adicionar([FromBody] AdicionarInformacaoCandidatoDto dto)
+        public async Task<IActionResult >Adicionar([FromBody] AdicionarInformacaoCandidatoDto dto)
         {
             try
             {
-                var informacao = _service.Adicionar(dto);
-                return CreatedAtAction(
-                    nameof(BuscarPorId),
-                    new { id = informacao.InfoCandidatoId },
-                    informacao);
+                var informacao = await _service.Adicionar(dto);
+                return Created();
+                //return CreatedAtAction(
+                //    nameof(BuscarPorId),
+                //    new { id = informacao.InfoCandidatoId },
+                //    informacao);
             }
             catch (DomainException ex)
             {

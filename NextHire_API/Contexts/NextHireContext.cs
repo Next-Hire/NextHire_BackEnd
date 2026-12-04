@@ -546,6 +546,9 @@ public partial class NextHireContext : DbContext
             entity.Property(e => e.Contato)
                 .HasColumnType("jsonb")
                 .HasColumnName("contato");
+            entity.Property(e => e.Habilidade)
+                .HasColumnName("habilidade")
+                .HasColumnType("jsonb");
             entity.Property(e => e.DataNascimento).HasColumnName("data_nascimento");
             entity.Property(e => e.Endereco).HasColumnName("endereco");
             entity.Property(e => e.FormacaoAcademica)

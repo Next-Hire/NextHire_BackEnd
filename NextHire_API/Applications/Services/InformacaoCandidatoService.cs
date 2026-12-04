@@ -9,14 +9,83 @@ namespace NextHire_API.Applications.Services
     public class InformacaoCandidatoService
     {
         private readonly IInformacaoCandidatoRepository _repository;
+        private readonly ICurriculoCandidatoRepository _repCurriculo;
 
-        public InformacaoCandidatoService(IInformacaoCandidatoRepository repository)
+        public InformacaoCandidatoService(
+            IInformacaoCandidatoRepository repository,
+            ICurriculoCandidatoRepository repCurriculo)
         {
             _repository = repository;
+            _repCurriculo = repCurriculo;
         }
 
-        private static ListarInformacaoCandidatoDto ConverterParaDto(InformacaoCandidato informacao)
+        private async Task<List<string>> BuscarHabilidadesDoCurriculo(int candidatoId)
         {
+            CurriculoCandidato? curriculo = await _repCurriculo.BuscarCurriculoPorCandidatoId(candidatoId);
+
+            if (curriculo == null || string.IsNullOrWhiteSpace(curriculo.CurriculoConvertido))
+                return new List<string>();
+
+            using JsonDocument documento = JsonDocument.Parse(curriculo.CurriculoConvertido);
+            JsonElement root = documento.RootElement;
+
+            // Tenta "habilidades" (padrão atual) e faz fallback para "competencias" (seed antigo)
+            if (!root.TryGetProperty("habilidades", out JsonElement habilidadesElement) &&
+                !root.TryGetProperty("competencias", out habilidadesElement))
+            {
+                return new List<string>();
+            }
+
+            if (habilidadesElement.ValueKind != JsonValueKind.Array)
+                return new List<string>();
+
+            return habilidadesElement
+                .EnumerateArray()
+                .Where(item => item.ValueKind == JsonValueKind.String)
+                .Select(item => item.GetString()!)
+                .Where(texto => !string.IsNullOrWhiteSpace(texto))
+                .ToList();
+        }
+
+        private static string? SerializarHabilidades(List<string>? habilidades)
+        {
+            if (habilidades == null)
+                return null;
+
+            var limpas = habilidades
+                .Where(h => !string.IsNullOrWhiteSpace(h))
+                .Select(h => h.Trim())
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToList();
+
+            return limpas.Count == 0 ? null : JsonSerializer.Serialize(limpas);
+        }
+
+        private static List<string> DeserializarHabilidades(string? valor)
+        {
+            if (string.IsNullOrWhiteSpace(valor))
+                return new List<string>();
+
+            try
+            {
+                return JsonSerializer.Deserialize<List<string>>(valor) ?? new List<string>();
+            }
+            catch (JsonException)
+            {
+                return new List<string>();
+            }
+        }
+
+        private async Task<ListarInformacaoCandidatoDto> ConverterParaDto(InformacaoCandidato informacao)
+        {
+            List<string> habilidades = DeserializarHabilidades(informacao.Habilidade);
+
+            // Se o candidato não tiver habilidades salvas no perfil, usa as do currículo como fallback
+            if (habilidades.Count == 0)
+            {
+                habilidades = await BuscarHabilidadesDoCurriculo(informacao.CandidatoId);
+            }
+
             return new ListarInformacaoCandidatoDto
             {
                 InfoCandidatoId = informacao.InfoCandidatoId,
@@ -28,7 +97,8 @@ namespace NextHire_API.Applications.Services
                 Telefone = informacao.Telefone,
                 Contato = ConverterParaJsonOpcional(informacao.Contato),
                 Endereco = informacao.Endereco,
-                SituacaoProfissional = informacao.SituacaoProfissional
+                SituacaoProfissional = informacao.SituacaoProfissional,
+                Habilidade = habilidades
             };
         }
 
@@ -87,12 +157,20 @@ namespace NextHire_API.Applications.Services
                 throw new DomainException("A situação profissional informada é inválida.");
         }
 
-        public List<ListarInformacaoCandidatoDto> Listar()
+        public async Task<List<ListarInformacaoCandidatoDto>> Listar()
         {
-            return _repository.Listar().Select(ConverterParaDto).ToList();
+            var informacoes = _repository.Listar();
+            var resultado = new List<ListarInformacaoCandidatoDto>();
+
+            foreach (var informacao in informacoes)
+            {
+                resultado.Add(await ConverterParaDto(informacao));
+            }
+
+            return resultado;
         }
 
-        public ListarInformacaoCandidatoDto BuscarPorId(int id)
+        public async Task<ListarInformacaoCandidatoDto> BuscarPorId(int id)
         {
             if (id <= 0)
                 throw new DomainException("O ID da informação do candidato deve ser maior que zero.");
@@ -101,10 +179,10 @@ namespace NextHire_API.Applications.Services
             if (informacao == null)
                 throw new KeyNotFoundException("Informações do candidato não encontradas.");
 
-            return ConverterParaDto(informacao);
+            return await ConverterParaDto(informacao);
         }
 
-        public ListarInformacaoCandidatoDto BuscarPorCandidato(int candidatoId)
+        public async Task<ListarInformacaoCandidatoDto> BuscarPorCandidato(int candidatoId)
         {
             if (candidatoId <= 0)
                 throw new DomainException("O ID do candidato deve ser maior que zero.");
@@ -113,10 +191,10 @@ namespace NextHire_API.Applications.Services
             if (informacao == null)
                 throw new KeyNotFoundException("Não foram encontradas informações para esse candidato.");
 
-            return ConverterParaDto(informacao);
+            return await ConverterParaDto(informacao);
         }
 
-        public ListarInformacaoCandidatoDto Adicionar(AdicionarInformacaoCandidatoDto dto)
+        public async Task<ListarInformacaoCandidatoDto> Adicionar(AdicionarInformacaoCandidatoDto dto)
         {
             if (dto == null)
                 throw new DomainException("Os dados da informação do candidato são obrigatórios.");
@@ -132,7 +210,7 @@ namespace NextHire_API.Applications.Services
                 dto.Telefone,
                 dto.SituacaoProfissional);
 
-            var informacao = new InformacaoCandidato
+            InformacaoCandidato? informacao = new InformacaoCandidato
             {
                 CandidatoId = dto.CandidatoId,
                 DataNascimento = dto.DataNascimento,
@@ -142,14 +220,15 @@ namespace NextHire_API.Applications.Services
                 Telefone = dto.Telefone.Trim(),
                 Contato = ConverterJsonParaTextoOpcional(dto.Contato),
                 Endereco = string.IsNullOrWhiteSpace(dto.Endereco) ? null : dto.Endereco.Trim(),
-                SituacaoProfissional = dto.SituacaoProfissional
+                SituacaoProfissional = dto.SituacaoProfissional,
+                Habilidade = SerializarHabilidades(dto.Habilidade)
             };
 
             _repository.Adicionar(informacao);
-            return ConverterParaDto(informacao);
+            return await ConverterParaDto(informacao);
         }
 
-        public ListarInformacaoCandidatoDto Atualizar(int id, AtualizarInformacaoCandidatoDto dto)
+        public async Task<ListarInformacaoCandidatoDto> Atualizar(int id, AtualizarInformacaoCandidatoDto dto)
         {
             if (id <= 0)
                 throw new DomainException("O ID da informação do candidato não é válido.");
@@ -177,9 +256,10 @@ namespace NextHire_API.Applications.Services
             informacao.Contato = ConverterJsonParaTextoOpcional(dto.Contato);
             informacao.Endereco = string.IsNullOrWhiteSpace(dto.Endereco) ? null : dto.Endereco.Trim();
             informacao.SituacaoProfissional = dto.SituacaoProfissional;
+            informacao.Habilidade = SerializarHabilidades(dto.Habilidade);
 
             _repository.Atualizar(id, informacao);
-            return ConverterParaDto(informacao);
+            return await ConverterParaDto(informacao);
         }
 
         public void Deletar(int id)

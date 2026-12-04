@@ -35,6 +35,7 @@ namespace NextHire_API.Repository
             informacaoExistente.Resumo = informacaoCandidato.Resumo;
             informacaoExistente.Telefone = informacaoCandidato.Telefone;
             informacaoExistente.SituacaoProfissional = informacaoCandidato.SituacaoProfissional;
+            informacaoExistente.Habilidade = informacaoCandidato.Habilidade;
 
             _context.SaveChanges();
         }

@@ -11,6 +11,7 @@ public partial class InformacaoCandidato
     public int CandidatoId { get; set; }
 
     public string? Contato { get; set; }
+    public string? Habilidade { get; set; }
 
     public DateOnly DataNascimento { get; set; }
 

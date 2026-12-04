@@ -82,6 +82,25 @@ namespace NextHireAPI.Controllers
                 return NotFound(ex.Message);
             }
         }
+        
+        /// <summary>Lista todos os candidatos cadastrados.</summary>
+        /// <returns>Lista completa de candidatos.</returns>
+        [HttpGet("candidatos/resumido")]
+        [Authorize(Roles = "AnalistaRh,Adm, Gestor")]
+        [SwaggerOperation(Summary = "Lista todos os candidatos", Description = "Retorna todos os candidatos cadastrados no sistema. Requer perfil de Analista de RH ou Adm.")]
+        [SwaggerResponse(200, "Candidatos listados com sucesso.", typeof(List<ListarCandidatoDto>))]
+        [SwaggerResponse(404, "Nenhum candidato cadastrado.")]
+        public async Task<IActionResult> ListarCandidatosResumo()
+        {
+            try
+            {
+                return Ok(await _service.ListarCandidatoResumido());
+            }
+            catch (DomainException ex)
+            {
+                return NotFound(ex.Message);
+            }
+        }
 
         /// <summary>Busca um funcionário específico pelo ID.</summary>
         /// <param name="funcionarioId">ID do funcionário desejado.</param>

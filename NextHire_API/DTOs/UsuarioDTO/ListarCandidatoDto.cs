@@ -28,4 +28,20 @@ namespace NextHireAPI.Domains
 
         public virtual ICollection<InformacaoCandidato> InformacaoCandidato { get; set; } = new List<InformacaoCandidato>();
     }
+    
+    
+    public partial class ListarCandidatoDtoResumo
+    {
+        public int CandidatoId { get; set; }
+
+        public string Email { get; set; } = null!;
+
+        public string Nome { get; set; } = null!;
+
+        public bool? StatusUsuario { get; set; }
+ 
+
+        public TipoUsuarioEnum TipoUsuario { get; set; }
+         
+    }
 }

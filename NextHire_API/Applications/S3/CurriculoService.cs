@@ -23,7 +23,8 @@ namespace NextHire_API.Applications.S3
     {
         //private readonly EnvironmentVariableTarget;
         private readonly IAmazonS3 _s3Client;
-
+        private readonly IInformacaoCandidatoRepository _curriculoInfoCan;
+        
         private readonly string access_key_id = Environment.GetEnvironmentVariable("AWS_ACCESS_KEY_ID");
         private readonly string secret_Key = Environment.GetEnvironmentVariable("AWS_SECRET_ACCESS_KEY");
         private readonly string session_token = Environment.GetEnvironmentVariable("AWS_SESSION_TOKEN");
@@ -49,7 +50,7 @@ namespace NextHire_API.Applications.S3
             ".jpg"
         };
 
-        public CurriculoService(ICurriculoCandidatoRepository rep, IUsuarioRepository usuarioRep, GroqCurriculoService groqService)
+        public CurriculoService(ICurriculoCandidatoRepository rep, IUsuarioRepository usuarioRep, GroqCurriculoService groqService, IInformacaoCandidatoRepository curriculoInfoCan)
         {
             var regiao = RegionEndpoint.GetBySystemName(regionName);
             var credenciais = new SessionAWSCredentials(access_key_id, secret_Key, session_token);
@@ -58,6 +59,7 @@ namespace NextHire_API.Applications.S3
             _rep = rep;
             _usuarioRep = usuarioRep;
             _groqService = groqService;
+            _curriculoInfoCan = curriculoInfoCan;
         }
         //
 
@@ -196,7 +198,36 @@ namespace NextHire_API.Applications.S3
             curriculoPOST.Candidato = usuarioQuery;
             
             await _rep.AdicionarCurriculo(curriculoPOST);
+            SincronizarHabilidadesNoPerfil(usuarioQuery.UsuarioId, extraido.Habilidades);
             return CurriculoCandidatoToDto.LerCurriculoToDTO(curriculoPOST);
+            /*
+             await _rep.AdicionarCurriculo(curriculoPOST);
+SincronizarHabilidadesNoPerfil(usuarioQuery.UsuarioId, extraido.Habilidades);
+
+return CurriculoCandidatoToDto.LerCurriculoToDTO(curriculoPOST);
+             */
+        }
+
+        private void SincronizarHabilidadesNoPerfil(int candidatoId, List<string>? habilidades)
+        {
+            if (habilidades == null || habilidades.Count == 0)
+                return;
+
+            InformacaoCandidato? informacao = _curriculoInfoCan.BuscarPorCandidato(candidatoId);
+            if (informacao == null)
+                return;
+
+            var limpas = habilidades
+                .Where(h => !string.IsNullOrWhiteSpace(h))
+                .Select(h => h.Trim())
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToList();
+
+            if (limpas.Count == 0)
+                return;
+
+            informacao.Habilidade = JsonSerializer.Serialize(limpas);
+            _curriculoInfoCan.Atualizar(informacao.InfoCandidatoId, informacao);
         }
 
 

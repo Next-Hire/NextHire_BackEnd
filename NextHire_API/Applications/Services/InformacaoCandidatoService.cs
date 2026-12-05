@@ -1,4 +1,5 @@
 using System.Text.Json;
+using NextHire_API.Applications.S3;
 using NextHire_API.Domains;
 using NextHire_API.DTOs.InformacaoCandidatoDTO;
 using NextHire_API.Exceptions;
@@ -10,13 +11,16 @@ namespace NextHire_API.Applications.Services
     {
         private readonly IInformacaoCandidatoRepository _repository;
         private readonly ICurriculoCandidatoRepository _repCurriculo;
+        private readonly CurriculoService _curricService;
+        CurriculoService curricService;
 
         public InformacaoCandidatoService(
             IInformacaoCandidatoRepository repository,
-            ICurriculoCandidatoRepository repCurriculo)
+            ICurriculoCandidatoRepository repCurriculo, CurriculoService curricService)
         {
             _repository = repository;
             _repCurriculo = repCurriculo;
+            this.curricService = curricService;
         }
 
         private async Task<List<string>> BuscarHabilidadesDoCurriculo(int candidatoId)
@@ -29,21 +33,30 @@ namespace NextHire_API.Applications.Services
             using JsonDocument documento = JsonDocument.Parse(curriculo.CurriculoConvertido);
             JsonElement root = documento.RootElement;
 
-            // Tenta "habilidades" (padrão atual) e faz fallback para "competencias" (seed antigo)
-            if (!root.TryGetProperty("habilidades", out JsonElement habilidadesElement) &&
-                !root.TryGetProperty("competencias", out habilidadesElement))
-            {
+            if (root.ValueKind != JsonValueKind.Object)
                 return new List<string>();
+
+            // Busca ignorando maiúsculas/minúsculas ("Habilidades", "habilidades", "competencias")
+            JsonElement? habilidadesElement = null;
+            foreach (JsonProperty prop in root.EnumerateObject())
+            {
+                if (prop.Name.Equals("habilidades", StringComparison.OrdinalIgnoreCase) ||
+                    prop.Name.Equals("competencias", StringComparison.OrdinalIgnoreCase))
+                {
+                    habilidadesElement = prop.Value;
+                    break;
+                }
             }
 
-            if (habilidadesElement.ValueKind != JsonValueKind.Array)
+            if (habilidadesElement == null || habilidadesElement.Value.ValueKind != JsonValueKind.Array)
                 return new List<string>();
 
-            return habilidadesElement
+            return habilidadesElement.Value
                 .EnumerateArray()
                 .Where(item => item.ValueKind == JsonValueKind.String)
-                .Select(item => item.GetString()!)
+                .Select(item => item.GetString()!.Trim())
                 .Where(texto => !string.IsNullOrWhiteSpace(texto))
+                .Distinct(StringComparer.OrdinalIgnoreCase)
                 .ToList();
         }
 
@@ -210,7 +223,13 @@ namespace NextHire_API.Applications.Services
                 dto.Telefone,
                 dto.SituacaoProfissional);
 
-            InformacaoCandidato? informacao = new InformacaoCandidato
+            List<string>? habilidades = dto.Habilidade;
+            if (habilidades == null || habilidades.Count == 0)
+            {
+                habilidades = await BuscarHabilidadesDoCurriculo(dto.CandidatoId);
+            }
+
+            InformacaoCandidato informacao = new InformacaoCandidato
             {
                 CandidatoId = dto.CandidatoId,
                 DataNascimento = dto.DataNascimento,
@@ -221,11 +240,34 @@ namespace NextHire_API.Applications.Services
                 Contato = ConverterJsonParaTextoOpcional(dto.Contato),
                 Endereco = string.IsNullOrWhiteSpace(dto.Endereco) ? null : dto.Endereco.Trim(),
                 SituacaoProfissional = dto.SituacaoProfissional,
-                Habilidade = SerializarHabilidades(dto.Habilidade)
+                Habilidade = SerializarHabilidades(habilidades)
             };
 
             _repository.Adicionar(informacao);
             return await ConverterParaDto(informacao);
+        }
+
+
+        private void SincronizarHabilidadesNoPerfil(int candidatoId, List<string>? habilidades)
+        {
+            if (habilidades == null || habilidades.Count == 0)
+                return;
+
+            InformacaoCandidato? informacao = _repository.BuscarPorCandidato(candidatoId);
+            if (informacao == null)
+                return;
+
+            var limpas = habilidades
+                .Where(h => !string.IsNullOrWhiteSpace(h))
+                .Select(h => h.Trim())
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToList();
+
+            if (limpas.Count == 0)
+                return;
+
+            informacao.Habilidade = JsonSerializer.Serialize(limpas);
+            _repository.Atualizar(informacao.InfoCandidatoId, informacao);
         }
 
         public async Task<ListarInformacaoCandidatoDto> Atualizar(int id, AtualizarInformacaoCandidatoDto dto)

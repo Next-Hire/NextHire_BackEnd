@@ -133,7 +133,7 @@ namespace NextHireAPI.Convertions.DomainToDTO
         {
             byte[] salt = PassToArgon2.GenerateSalt();
             string novaSenha = PassToArgon2.HashPassword(candidato.senha, salt);
-
+ 
             return new Usuario
             {
                 Nome = candidato.Nome,

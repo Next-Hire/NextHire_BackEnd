@@ -34,7 +34,7 @@ using Microsoft.EntityFrameworkCore.Diagnostics; // adicione no topo do Program.
 // ser definido antes de qualquer configuração do Npgsql/EF (e não depois do Build).
 AppContext.SetSwitch("Npgsql.EnableLegacyTimestampBehavior", true);
 
-Env.Load();
+Env.NoClobber().Load();
 System.IdentityModel.Tokens.Jwt.JwtSecurityTokenHandler.DefaultInboundClaimTypeMap.Clear();
 
 var builder = WebApplication.CreateBuilder(args);
@@ -329,7 +329,7 @@ builder.Services.AddScoped<AvaliacaoAgenteService>();
 builder.Services.AddSingleton<EmailOutboxStore>();
 builder.Services.AddScoped<IEmailService, SmtpEmailService>();
 builder.Services.AddScoped<NotificationService>();
-// builder.Services.AddHostedService<EmailOutboxWorker>();
+builder.Services.AddHostedService<EmailOutboxWorker>();
 
 // cors btw
 

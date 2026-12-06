@@ -47,7 +47,17 @@ namespace NextHire_API.Applications.Email
                 ? $"{mensagem.Template}:{mensagem.Destinatario}:{Guid.NewGuid():N}"
                 : mensagem.DedupeKey;
 
-            int? id = await _outbox.EnfileirarAsync(mensagem, dedupe, cancellationToken);
+            int? id;
+            try
+            {
+                id = await _outbox.EnfileirarAsync(mensagem, dedupe, cancellationToken);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Falha ao enfileirar e-mail no outbox (template={Template}); envio ignorado", mensagem.Template);
+                return;
+            }
+
             if (id is null)
             {
                 _logger.LogInformation("E-mail ignorado (idempotência): {DedupeKey}", dedupe);

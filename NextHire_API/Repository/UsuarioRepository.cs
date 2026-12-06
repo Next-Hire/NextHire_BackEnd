@@ -50,6 +50,7 @@ namespace NextHireAPI.Repository
 
         public async Task<Usuario> BuscarUsuarioPorEmail(string email)
             => await _context.Usuario
+                .Include(u => u.Empresa)
                 .FirstOrDefaultAsync(u => u.Email == email)
                 ?? throw new DomainException($"Usuario não localizado,");
 

@@ -28,3 +28,21 @@ public partial class ListarProcessoSeletivoDto
 
     public string NomeEmpresa { get; set; } = null!;
 }
+
+
+public class ListarProcessoSeletivoDto_TT
+{
+    public int ProcessoSeletivoId { get; set; }
+    public string TituloProcesso { get; set; } = null!;
+    public DateOnly? DataAbertura { get; set; }
+    public DateOnly DataFechamento { get; set; }
+    public string StatusProcessoSeletivo { get; set; } = null!;
+    public int VagaId { get; set; }
+    public string NomeVaga { get; set; } = null!;
+    public int EmpresaId { get; set; }
+    public string NomeEmpresa { get; set; } = null!;
+    public string tipoPrioridade { get; set; } = string.Empty;
+    public string nomeSetor { get; set; } = string.Empty;
+    public string nomeGestor { get; set; } = string.Empty;
+    public int totalCandidatos { get; set; }
+}

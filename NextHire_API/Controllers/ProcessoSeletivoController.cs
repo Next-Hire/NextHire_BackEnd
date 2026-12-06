@@ -38,6 +38,22 @@ namespace NextHire_API.Controllers
         }
 
 
+        [HttpGet("listagem_Total")]
+        [Authorize(Roles = "AnalistaRh,Gestor")]
+        [SwaggerOperation(Summary = "Listar todos os processos seletivos (visão completa)", Description = "Retorna os processos seletivos com empresa, setor, gestor, prioridade e total de candidatos. Requer perfil de Gestor/AnalistaRH.")]
+        [SwaggerResponse(200, "Processos seletivos listados com sucesso.", typeof(List<ListarProcessoSeletivoDto_TT>))]
+        public async Task<ActionResult<ListarProcessoSeletivoDto_TT>> ListarProcessosSeletivosTotais()
+        {
+            try
+            {
+                return Ok(await _service.ListarProcessosSeletivosTOTAL());
+            }
+            catch (DomainException ex)
+            {
+                return NotFound(ex.Message);
+            }
+        }
+
         [HttpGet("Empresa/{empresaId}")]
         [Authorize(Roles="AnalistaRh,Gestor")]
         [SwaggerOperation(Summary = "Listar todos os processos seletivos de uma empresa", Description = "Retorna todos os processos seletivos da empresa cadastrados no sistema. Requer perfil de Gestor/AnalistaRH.")]

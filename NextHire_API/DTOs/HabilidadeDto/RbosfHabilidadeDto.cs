@@ -8,6 +8,10 @@ namespace NextHire_API.DTOs.HabilidadeDto
         public string? Descricao { get; set; }
         public string? ClassificacaoHabilidade { get; set; }
         public string? TipoConceito { get; set; }
+        public string? TipoRelacionamento { get; set; }
+        public short? NivelHabilidade { get; set; }
+        public string? DescricaoNivel { get; set; }
+        public short? PesoRelevancia { get; set; }
         public List<string>? NomesAlternativos { get; set; }
     }
 }

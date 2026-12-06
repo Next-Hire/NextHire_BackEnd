@@ -64,6 +64,30 @@ namespace NextHire_API.Controllers
             }
         }
 
+        /// <summary>Busca competências do RBOSF para um setor de ocupação.</summary>
+        /// <param name="nomeSetor">Nome do setor de ocupação (ex.: Engenharia de Dados).</param>
+        /// <param name="limite">Quantidade máxima de habilidades retornadas (1 a 500).</param>
+        /// <param name="cancellationToken">Token de cancelamento da requisição.</param>
+        /// <returns>Ocupação correspondente e suas competências.</returns>
+        [HttpGet("rbosf/setor/{nomeSetor}")]
+        [SwaggerOperation(Summary = "Busca competências no RBOSF por setor de ocupação", Description = "Mapeia o setor para uma ocupação do RBOSF e retorna suas competências com níveis e pesos.")]
+        [SwaggerResponse(200, "Competências retornadas com sucesso.", typeof(CompetenciasPorSetorDto))]
+        [SwaggerResponse(400, "Setor inválido ou erro ao consultar o RBOSF.")]
+        public async Task<ActionResult<CompetenciasPorSetorDto>> BuscarCompetenciasPorSetor(
+            string nomeSetor,
+            [FromQuery] int limite,
+            CancellationToken cancellationToken)
+        {
+            try
+            {
+                return Ok(await _service.BuscarCompetenciasPorSetor(nomeSetor, limite == 0 ? 200 : limite, cancellationToken));
+            }
+            catch (Exception ex)
+            {
+                return BadRequest(ex.Message);
+            }
+        }
+
         /// <summary>Importa habilidades do RBOSF para o catálogo do NextHire.</summary>
         /// <param name="dto">Códigos das habilidades selecionadas.</param>
         /// <param name="cancellationToken">Token de cancelamento da requisição.</param>

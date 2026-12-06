@@ -53,6 +53,72 @@ namespace NextHire_API.Applications.Services
             return await _rbosf.BuscarPorTermoAsync(termo, classificacaoNormalizada, cancellationToken);
         }
 
+        public async Task<CompetenciasPorSetorDto> BuscarCompetenciasPorSetor(string nomeSetor, int limite = 200, CancellationToken cancellationToken = default)
+        {
+            if (string.IsNullOrWhiteSpace(nomeSetor))
+                throw new Exception("Informe o setor de ocupação.");
+
+            nomeSetor = nomeSetor.Trim();
+
+            if (nomeSetor.Length > 100)
+                throw new Exception("O setor deve ter no máximo 100 caracteres.");
+
+            limite = Math.Clamp(limite, 1, 500);
+
+            List<RbosfOcupacaoDto> ocupacoes = await _rbosf.BuscarOcupacoesPorTermoAsync(nomeSetor, cancellationToken);
+            RbosfOcupacaoDto? ocupacao = EscolherOcupacao(nomeSetor, ocupacoes);
+
+            if (ocupacao is null)
+                return new CompetenciasPorSetorDto { Setor = nomeSetor };
+
+            List<RbosfHabilidadeDto> habilidades = await _rbosf.BuscarHabilidadesPorOcupacaoAsync(ocupacao.OcupacaoId, cancellationToken);
+
+            return new CompetenciasPorSetorDto
+            {
+                Setor = nomeSetor,
+                Ocupacao = ocupacao,
+                Habilidades = habilidades.Take(limite).ToList()
+            };
+        }
+
+        private static RbosfOcupacaoDto? EscolherOcupacao(string setor, List<RbosfOcupacaoDto> ocupacoes)
+        {
+            if (ocupacoes.Count == 0)
+                return null;
+
+            string setorNorm = Normalizar(setor);
+
+            RbosfOcupacaoDto? exata = ocupacoes.FirstOrDefault(o => Normalizar(o.Titulo) == setorNorm);
+            if (exata is not null)
+                return exata;
+
+            string[] chaves = setorNorm
+                .Split(' ', StringSplitOptions.RemoveEmptyEntries)
+                .Where(t => t.Length >= 3)
+                .Select(t => t.Length > 5 ? t[..5] : t)
+                .ToArray();
+
+            return ocupacoes
+                .Select((o, indice) => new { Ocupacao = o, Indice = indice, Pontos = chaves.Count(c => Normalizar(o.Titulo).Contains(c)) })
+                .OrderByDescending(x => x.Pontos)
+                .ThenBy(x => x.Indice)
+                .First().Ocupacao;
+        }
+
+        private static string Normalizar(string valor)
+        {
+            string decomposto = valor.Normalize(System.Text.NormalizationForm.FormD);
+            var construtor = new System.Text.StringBuilder(decomposto.Length);
+
+            foreach (char c in decomposto)
+            {
+                if (System.Globalization.CharUnicodeInfo.GetUnicodeCategory(c) != System.Globalization.UnicodeCategory.NonSpacingMark)
+                    construtor.Append(char.ToLowerInvariant(c));
+            }
+
+            return construtor.ToString();
+        }
+
         public async Task<ResultadoImportacaoRbosfDto> ImportarDoRbosf(ImportarHabilidadesRbosfDto dto, CancellationToken cancellationToken = default)
         {
             if (dto == null)

@@ -201,7 +201,7 @@ namespace NextHireAPI.Applications.Services
             return string.IsNullOrWhiteSpace(slug) ? "vaga" : slug;
         }
 
-        public async Task Adicionar(AdicionarVagaDto vaga)
+        public async Task<int> Adicionar(AdicionarVagaDto vaga)
         {
             if (vaga == null)
                 throw new DomainException("Informe os dados da vaga.");
@@ -225,7 +225,16 @@ namespace NextHireAPI.Applications.Services
             VagaToDTO.ConverterNivelPrioridade(vaga.NivelPrioridade);
             VagaToDTO.ConverterTipoVaga(vaga.TipoVaga);
 
-            await _repository.Adicionar(VagaToDTO.AdicionarVagaDtoToDomain(vaga));
+            Vaga entidade = VagaToDTO.AdicionarVagaDtoToDomain(vaga);
+
+            //? vincula os gestores do setor à vaga, para que recebam a notificação por e-mail
+            List<Usuario> gestores = await _repository.ListarGestoresPorSetor(entidade.SetorId);
+            foreach (Usuario gestor in gestores)
+                entidade.Gestor.Add(gestor);
+
+            await _repository.Adicionar(entidade);
+
+            return entidade.VagaId;
         }
 
         public async Task Atualizar(int vagaId, AtualizarVagaDto vaga)

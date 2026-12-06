@@ -1,6 +1,9 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Swashbuckle.AspNetCore.Annotations;
+using NextHire_API.Applications.Services;
 using NextHireAPI.Applications.Services;
 using NextHire_API.Domains;
 using NextHire_API.Exceptions;
@@ -14,8 +17,18 @@ namespace NextHireAPI.Controllers
     public class VagaController : ControllerBase
     {
         private readonly VagaService _service;
+        private readonly IServiceScopeFactory _scopeFactory;
+        private readonly ILogger<VagaController> _logger;
 
-        public VagaController(VagaService service) => _service = service;
+        public VagaController(
+            VagaService service,
+            IServiceScopeFactory scopeFactory,
+            ILogger<VagaController> logger)
+        {
+            _service = service;
+            _scopeFactory = scopeFactory;
+            _logger = logger;
+        }
 
         /// <summary>Lista todas as vagas cadastradas, ordenadas por importância (abertas primeiro, prioridade alta > media > baixa, abertura mais recente e fechamento como desempate).</summary>
         /// <returns>Lista completa de vagas com empresa, analista responsável e dados de remuneração.</returns>
@@ -180,7 +193,7 @@ namespace NextHireAPI.Controllers
         /// <param name="vaga">Dados da vaga: título, descrição, empresa, setor, analista responsável, remuneração, tipo da vaga, prioridade, idiomas e data de fechamento.</param>
         /// <returns>Mensagem de confirmação do cadastro.</returns>
         [HttpPost]
-        [Authorize(Roles = "AnalistaRh,Adm")]
+        [Authorize(Roles = "AnalistaRh")]
         [SwaggerOperation(Summary = "Cadastra uma nova vaga", Description = "Cria uma vaga vinculada a uma empresa e setor, com remuneração, tipo (nova_funcao, substituicao, expansao_equipe), prioridade (alta, media, baixa) e data de fechamento. Requer perfil de Analista de RH ou Adm.")]
         [SwaggerResponse(201, "Vaga cadastrada com sucesso.")]
         [SwaggerResponse(400, "Dados inválidos: remuneração, tipo ou prioridade fora dos valores aceitos.")]
@@ -188,7 +201,19 @@ namespace NextHireAPI.Controllers
         {
             try
             {
-                await _service.Adicionar(vaga);
+                int vagaId = await _service.Adicionar(vaga);
+
+                // Envia e-mails para gestores após o cadastro da vaga
+                try
+                {
+                    await _service.EnviarParaGestores(vagaId);
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogWarning(ex, "Não foi possível enviar a vaga {vagaId} para os gestores.", vagaId);
+                }
+
+                GerarQuestoesEmSegundoPlano(vagaId);
 
                 return StatusCode(201, "Vaga cadastrada com sucesso.");
             }
@@ -196,6 +221,29 @@ namespace NextHireAPI.Controllers
             {
                 return BadRequest(ex.Message);
             }
+        }
+
+        /// <summary>
+        /// Inicia a geração das questões da vaga em segundo plano, sem bloquear o cadastro.
+        /// </summary>
+        private void GerarQuestoesEmSegundoPlano(int vagaId)
+        {
+            _ = Task.Run(async () =>
+            {
+                try
+                {
+                    using IServiceScope scope = _scopeFactory.CreateScope();
+                    QuestaoService questaoService = scope.ServiceProvider.GetRequiredService<QuestaoService>();
+
+                    var questoes = await questaoService.GerarQuestoesDaVaga(vagaId);
+
+                    _logger.LogInformation("Geradas {total} questões para a vaga {vagaId}.", questoes.Count, vagaId);
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogError(ex, "Falha ao gerar questões para a vaga {vagaId}.", vagaId);
+                }
+            });
         }
 
         /// <summary>Atualiza os dados de uma vaga existente (atualização completa do corpo informado).</summary>

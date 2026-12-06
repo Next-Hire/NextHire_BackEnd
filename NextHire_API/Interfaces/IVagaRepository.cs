@@ -19,6 +19,9 @@ namespace NextHire_API.Interfaces
 
         public Task Adicionar(Vaga vaga);
 
+        /// <summary>Lista os gestores vinculados a um setor de ocupação.</summary>
+        public Task<List<Usuario>> ListarGestoresPorSetor(int setorId);
+
         public Task Atualizar(int vagaId, Vaga vaga);
         
         public Task Remover(int id);

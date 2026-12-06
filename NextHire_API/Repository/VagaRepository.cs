@@ -103,6 +103,14 @@ namespace NextHire_API.Repository
             await _context.SaveChangesAsync();
         }
 
+        public async Task<List<Usuario>> ListarGestoresPorSetor(int setorId)
+            => await _context.SetorOcupacao
+                .Where(s => s.SetorOcupacaoId == setorId)
+                .SelectMany(s => s.Gestor)
+                .Where(g => !string.IsNullOrWhiteSpace(g.Email))
+                .Distinct()
+                .ToListAsync();
+
         public async Task Atualizar(int vagaId, Vaga vaga)
         {
             var vagaExistente = await _context.Vaga.FindAsync(vagaId)

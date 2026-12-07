@@ -709,8 +709,9 @@ public class NextAgentService
         {
             var tiposLote = questoes
                 .Select(q => ConverterTipoQuestao(q.tipo_questao))
-                .ToHashSet();
+                .ToList();
 
+            // Conta nos itens do lote (um HashSet contaria apenas os tipos distintos).
             var totalUnica = tiposLote.Count(t => t == TipoQuestaoEnum.UnicaEscolha);
             var totalMultipla = tiposLote.Count(t => t == TipoQuestaoEnum.MultiplaEscolha);
             var totalDissertativa = tiposLote.Count(t => t == TipoQuestaoEnum.Dissertativa);

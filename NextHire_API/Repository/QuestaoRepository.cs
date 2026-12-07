@@ -36,6 +36,7 @@ namespace NextHire_API.Repository
                 .Include(v => v.Setor)
                     .ThenInclude(s => s.AreaOcupacao)
                 .Include(v => v.HabilidadeVaga)
+                    .ThenInclude(h => h.Habilidade)
                 .FirstOrDefaultAsync(v => v.VagaId == vagaId)
                     ?? throw new DomainException("Vaga não encontrada.");
 

@@ -26,11 +26,9 @@ namespace NextHire_API.Applications.Services
             return processos.Select(p => ProcessoSeletivoToDto.ConvertProcessoSeletivoToDto(p)).ToList();
         }
 
-
         public async Task<List<ListarProcessoSeletivoDto_TT>> ListarProcessosSeletivosTOTAL()
         {
             List<ProcessoSeletivo> processos = await _repository.ListarProcessosSeletivosTOTAL();
-
             if (processos == null || processos.Count == 0)
                 return new List<ListarProcessoSeletivoDto_TT>();
 

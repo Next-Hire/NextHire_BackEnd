@@ -19,5 +19,7 @@ namespace NextHireAPI.Domains
 
         public TipoUsuarioEnum TipoUsuario { get; set; }
 
+        public int? EmpresaId { get; set; }
+
     }
 }

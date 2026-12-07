@@ -1,4 +1,4 @@
--- ═══════════════════════════════════════════════════════════════════════════
+-- ¬¬════════════════════════════════════════════════════════════════════════
 -- NextHire — Script de seed (INSERT)
 -- ═══════════════════════════════════════════════════════════════════════════
 -- ⚠️  AMBIENTE DE DESENVOLVIMENTO — NÃO USAR EM PRODUÇÃO
@@ -383,7 +383,7 @@ INSERT INTO gestor_setor (gestor_id, setor_ocupacao_id) VALUES
 -- setor_id é NOT NULL no schema. As vagas 1–3 são as originais; as vagas
 -- 4–13 cobrem setores aquecidos e usam os novos analistas/gestores.
 INSERT INTO vaga
-(vaga_id, titulo, data_abertura, data_fechamento, descricao, remuneracao, status_vaga, cargo, local_endereco,
+(vaga_id, titulo, data_abertura, data_fechamento, descricao, remuneracao, status_vaga, cargo, local_endereco, regime_contratual,
  idiomas_desejados, tempo_experiencia_desejado, escala_vaga,
  modelo_trabalho_vaga, nivel_prioridade_vaga, tipo_vaga, empresa_id, analista_rh, setor_id)
 VALUES
@@ -397,6 +397,7 @@ VALUES
     TRUE,
     'Desenvolvedor Backend',
     'Sao Paulo - SP',
+    'CLT',
     '["Português", "Inglês"]'::JSONB,
     2.00,
     '5x2',
@@ -417,6 +418,7 @@ VALUES
     TRUE,
     'Analista de Dados',
     'Sao Paulo - SP',
+    'CLT',
     '["Português", "Inglês"]'::JSONB,
     2.00,
     '5x2',
@@ -437,6 +439,7 @@ VALUES
     TRUE,
     'Desenvolvedor de Sistemas',
     'Belo Horizonte - MG',
+    'CLT',
     '["Português"]'::JSONB,
     2.00,
     '5x2',
@@ -457,6 +460,7 @@ VALUES
     TRUE,
     'Desenvolvedor Full Stack',
     'Sao Paulo - SP',
+    'PJ',
     '["Português", "Inglês"]'::JSONB,
     5.00,
     '5x2',
@@ -477,6 +481,7 @@ VALUES
     TRUE,
     'Engenheiro de Dados',
     'Sao Paulo - SP',
+    'PJ',
     '["Português", "Inglês"]'::JSONB,
     4.00,
     '5x2',
@@ -497,6 +502,7 @@ VALUES
     TRUE,
     'Especialista em Segurança da Informação',
     'Sao Paulo - SP',
+    'CLT',
     '["Português", "Inglês"]'::JSONB,
     5.00,
     '5x2',
@@ -517,6 +523,7 @@ VALUES
     TRUE,
     'Analista de Recursos Humanos',
     'Belo Horizonte - MG',
+    'CLT',
     '["Português"]'::JSONB,
     4.00,
     '5x2',
@@ -537,6 +544,7 @@ VALUES
     TRUE,
     'Analista de Saúde Digital',
     'Belo Horizonte - MG',
+    'CLT',
     '["Português", "Inglês"]'::JSONB,
     3.00,
     '5x2',
@@ -557,6 +565,7 @@ VALUES
     TRUE,
     'Engenheiro de Software Backend',
     'Rio de Janeiro - RJ',
+    'PJ',
     '["Português", "Inglês"]'::JSONB,
     4.00,
     '5x2',
@@ -577,6 +586,7 @@ VALUES
     TRUE,
     'Analista de Risco e Crédito',
     'Rio de Janeiro - RJ',
+    'CLT',
     '["Português"]'::JSONB,
     3.00,
     '5x2',
@@ -597,6 +607,7 @@ VALUES
     TRUE,
     'Especialista em E-commerce',
     'Curitiba - PR',
+    'PJ',
     '["Português", "Inglês"]'::JSONB,
     4.00,
     '5x2',
@@ -617,6 +628,7 @@ VALUES
     TRUE,
     'Analista de Supply Chain',
     'Campinas - SP',
+    'Temporário',
     '["Português"]'::JSONB,
     3.00,
     '5x2',
@@ -637,6 +649,7 @@ VALUES
     TRUE,
     'Coordenador de Operações Logísticas',
     'Campinas - SP',
+    'CLT',
     '["Português"]'::JSONB,
     4.00,
     '5x2',
@@ -680,7 +693,15 @@ INSERT INTO habilidade (habilidade_id, codigo, nome) VALUES
 (9, 'REACT', 'React'),
 (10, 'DOCKER', 'Docker'),
 (11, 'GIT', 'Git'),
-(12, 'COMUNICACAO', 'Comunicação');
+(12, 'COMUNICACAO', 'Comunicação'),
+(13, 'AWS', 'AWS'),
+(14, 'KUBERNETES', 'Kubernetes'),
+(15, 'SEGURANCA', 'Segurança da Informação'),
+(16, 'LGPD', 'LGPD'),
+(17, 'EXCEL', 'Excel'),
+(18, 'GESTAO_PROJETOS', 'Gestão de Projetos'),
+(19, 'LOGISTICA', 'Logística'),
+(20, 'ECOMMERCE', 'E-commerce');
 
 -- Toda habilidade selecionada (vaga ou candidato) é referenciada por
 -- habilidade_id + nivel_*; o codigo vem de habilidade pela FK.
@@ -701,7 +722,71 @@ INSERT INTO habilidade_vaga (habilidade_id, vaga_id, nivel_habilidade) VALUES
 (2, 3, 4),
 (3, 3, 3),
 (8, 3, 5),
-(11, 3, 4);
+(11, 3, 4),
+-- Vaga 4: Desenvolvedor Full Stack Sênior
+(9, 4, 5),
+(8, 4, 4),
+(1, 4, 4),
+(2, 4, 4),
+(3, 4, 3),
+(10, 4, 4),
+(11, 4, 4),
+-- Vaga 5: Engenheiro de Dados Sênior
+(5, 5, 5),
+(6, 5, 5),
+(3, 5, 4),
+(10, 5, 4),
+(13, 5, 4),
+(11, 5, 3),
+-- Vaga 6: Especialista em Segurança da Informação
+(15, 6, 5),
+(16, 6, 4),
+(13, 6, 3),
+(10, 6, 3),
+(12, 6, 4),
+-- Vaga 7: Analista de RH Sênior
+(17, 7, 4),
+(12, 7, 5),
+(18, 7, 4),
+(6, 7, 3),
+(7, 7, 3),
+-- Vaga 8: Analista de Saúde Digital
+(6, 8, 4),
+(5, 8, 4),
+(7, 8, 4),
+(12, 8, 4),
+(3, 8, 3),
+-- Vaga 9: Engenheiro de Software Backend
+(1, 9, 5),
+(2, 9, 4),
+(3, 9, 4),
+(10, 9, 4),
+(13, 9, 4),
+(11, 9, 4),
+-- Vaga 10: Analista de Risco e Crédito
+(6, 10, 5),
+(7, 10, 4),
+(5, 10, 4),
+(17, 10, 4),
+(12, 10, 3),
+-- Vaga 11: Especialista em E-commerce
+(20, 11, 5),
+(8, 11, 3),
+(6, 11, 3),
+(7, 11, 4),
+(12, 11, 4),
+-- Vaga 12: Analista de Supply Chain
+(19, 12, 5),
+(6, 12, 4),
+(7, 12, 4),
+(17, 12, 4),
+(18, 12, 3),
+-- Vaga 13: Coordenador de Operações Logísticas
+(19, 13, 5),
+(18, 13, 4),
+(12, 13, 5),
+(7, 13, 3),
+(17, 13, 4);
 
 -- ─── HABILIDADES DOS CANDIDATOS ────────────────────────────────────────────
 INSERT INTO habilidade_candidato (habilidade_id, candidato_id, nivel) VALUES

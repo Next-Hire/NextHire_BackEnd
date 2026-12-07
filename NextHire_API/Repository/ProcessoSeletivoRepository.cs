@@ -20,17 +20,17 @@ namespace NextHire_API.Repository
                     .ThenInclude(p => p.AreaOcupacao)
                     .ToListAsync();
 
-        public async Task<List<ProcessoSeletivo>> ListarProcessosSeletivosTOTAL()
- 
+            public async Task<List<ProcessoSeletivo>> ListarProcessosSeletivosTOTAL()
                 => await _context.ProcessoSeletivo
-        .Include(p => p.Vaga)
-            .ThenInclude(v => v.CurriculoVaga) // Traz os candidatos inscritos na vaga
-        .Include(p => p.Vaga)
-            .ThenInclude(varAux => varAux.Empresa)
-            .ThenInclude(v => v.SetorOcupacao)
-                .ThenInclude(s => s.Gestor)   // Traz o gestor do setor (ex: Samanta Nascimento)
-        .ToListAsync();
-        public async Task<List<ProcessoSeletivo>> ListarProcessosSeletivosPorEmpresaId(int empresaId)
+                    .Include(p => p.Vaga)
+                        .ThenInclude(v => v.CurriculoVaga)
+                    .Include(p => p.Vaga)
+                        .ThenInclude(v => v.Empresa)
+                        .ThenInclude(e => e.SetorOcupacao)
+                        .ThenInclude(s => s.Gestor)
+                    .ToListAsync();
+
+            public async Task<List<ProcessoSeletivo>> ListarProcessosSeletivosPorEmpresaId(int empresaId)
                 => await _context.ProcessoSeletivo
                     .Include(p => p.Vaga)
                     .ThenInclude(p => p.Empresa)

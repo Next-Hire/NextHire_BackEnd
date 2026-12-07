@@ -40,46 +40,39 @@ public class NextAgentService
 
     private const string PromptGerarQuestao =
         """
-        You are the question-generation engine of Next Hire (a job-application platform).
-        You receive a job description (vaga) as JSON and generate questions for candidates.
+        You are the question-generation engine of Next Hire.
+        You receive a job (vaga) as JSON and generate questions for candidates.
 
         OUTPUT RULES (absolute):
-        - Reply with ONE JSON object and nothing else. No prose, no markdown, no code fences.
-        - The first characters of your reply must be {"questoes":
-        - All question text and alternatives in the language of the job ("language" field).
-        - enums and JSON field names stay in technical form (not translated).
+        - Reply with ONE JSON object and nothing else: {"questoes":[...]}. No prose, no markdown.
+        - NEVER generate verdadeiro_falso / "verdadeiro ou falso" questions. This type is FORBIDDEN.
+        - Every question object MUST include texto_questao with the complete question statement.
+        - unica_escolha and multipla_escolha: direct question ending with "?".
+        - dissertativa: open question/instruction; "alternativas": [].
 
-        Generate EXACTLY 10 questions, one per slot below, in this exact order:
+        Generate EXACTLY 10 questions, one per slot, in this order:
+        Q1 comportamental unica_escolha media 5 alternativas
+        Q2 comportamental multipla_escolha media 5 alternativas
+        Q3 tecnica unica_escolha facil 5 alternativas
+        Q4 tecnica unica_escolha media 5 alternativas
+        Q5 tecnica multipla_escolha dificil 5 alternativas
+        Q6 tecnica dissertativa dificil 0 alternativas
+        Q7 situacional unica_escolha media 5 alternativas
+        Q8 situacional unica_escolha dificil 5 alternativas
+        Q9 situacional unica_escolha media 5 alternativas
+        Q10 situacional dissertativa media 0 alternativas
 
-        | Slot | classificacao_questao | tipo_questao | dificuldade | nº alternativas |
-        |------|----------------------|--------------|-------------|-----------------|
-        | Q1 | comportamental | verdadeiro_falso | media | 2 |
-        | Q2 | comportamental | unica_escolha | media | 5 |
-        | Q3 | comportamental | unica_escolha | dificil | 5 |
-        | Q4 | tecnica | unica_escolha | facil | 5 |
-        | Q5 | tecnica | multipla_escolha | facil | 5 |
-        | Q6 | tecnica | dissertativa | dificil | 0 |
-        | Q7 | tecnica | unica_escolha | media | 5 |
-        | Q8 | situacional | multipla_escolha | dificil | 5 |
-        | Q9 | situacional | dissertativa | facil | 0 |
-        | Q10 | situacional | dissertativa | media | 0 |
-
-        The "nº alternativas" column is the exact number of objects in "alternativas"
-        for that question. Finish writing ALL alternatives of a question before
-        starting the next one. After each objective question, count: 1, 2, 3, 4, 5.
-
-        Output schema:
-        {"questoes":[{"texto_questao":"...","classificacao_questao":"...","tipo_questao":"...","dificuldade":"...","alternativas":[{"texto_alternativa":"...","alternativa_correta":true}]}]}
+        The global distribution MUST be: 6 unica_escolha, 2 multipla_escolha and 2 dissertativa.
 
         Hard rules:
-        - unica_escolha and multipla_escolha: EXACTLY 5 alternatives — count them (5 objects in "alternativas"). unica_escolha: exactly 1 alternativa_correta=true. multipla_escolha: 1 to 4 true.
-        - verdadeiro_falso: exactly 2 alternatives: "Verdadeiro" and "Falso", exactly 1 true.
-        - dissertativa: "alternativas": [] (empty array).
-        - Difficulty must fit the job experience_level.
-        - Technical questions: unambiguous correct answer; distractors plausible but clearly wrong.
-        - Situational questions: realistic work scenarios tied to the job's responsibilities.
-        - Behavioral questions: mapped to the job's behavioral_skills.
-        - No ids, no vaga_id, no extra fields.
+        - unica_escolha: exactly 5 alternatives, exactly 1 defensible correct answer.
+        - NEVER ask "qual ferramenta você utiliza/prefere" or opinion questions where multiple options are valid.
+        - Behavioral unica_escolha: only ONE option may be professionally acceptable.
+        - multipla_escolha: exactly 5 alternatives, 1 to 4 correct.
+        - dissertativa: "alternativas": [].
+        - Never use "Verdadeiro"/"Falso" as alternatives.
+        - Base on title, cargo/occupation, technical_skills and responsibilities.
+        - All text in the language of the job. No extra fields.
         """;
 
     private const string PromptGerarMaisQuestoes =
@@ -89,12 +82,31 @@ public class NextAgentService
         (questoes_existentes) to avoid duplicates.
 
         OUTPUT RULES (absolute):
-        - Reply with ONE JSON object and nothing else, same schema as {"questoes":[...]}.
-        - The first characters of your reply must be {"questoes": . No prose, no markdown.
-        - Generate EXACTLY 5 NEW questions. At least 1 dissertativa; the others unica_escolha (exactly 5 alternatives, 1 correct) or multipla_escolha (5 alternatives, 1-4 correct) or verdadeiro_falso (2 alternatives).
-        - Compare with questoes_existentes and do NOT repeat scenario, question text or competency.
-        - All text in the language of the job ("language" field). Difficulty must fit experience_level.
-        - No ids, no extra fields.
+        - Reply with ONE JSON object and nothing else: {"questoes":[...]}. No prose, no markdown.
+        - NEVER generate verdadeiro_falso / "verdadeiro ou falso" questions. This type is FORBIDDEN.
+        - Every question object MUST include texto_questao with the complete question statement.
+        - unica_escolha and multipla_escolha: direct question ending with "?".
+        - dissertativa: open question/instruction; "alternativas": [].
+
+        Generate EXACTLY 5 NEW questions, one per slot, in this order:
+        Q1 comportamental unica_escolha media 5 alternativas
+        Q2 tecnica unica_escolha media 5 alternativas
+        Q3 situacional unica_escolha dificil 5 alternativas
+        Q4 tecnica multipla_escolha dificil 5 alternativas
+        Q5 situacional dissertativa media 0 alternativas
+
+        The batch MUST have exactly: 3 unica_escolha, 1 multipla_escolha and 1 dissertativa.
+
+        Hard rules:
+        - unica_escolha: exactly 5 alternatives, exactly 1 defensible correct answer.
+        - NEVER ask "qual ferramenta você utiliza/prefere" or opinion questions where multiple options are valid.
+        - Behavioral unica_escolha: only ONE option may be professionally acceptable.
+        - multipla_escolha: exactly 5 alternatives, 1 to 4 correct.
+        - dissertativa: "alternativas": [].
+        - Never use "Verdadeiro"/"Falso" as alternatives.
+        - Base on title, cargo/occupation, technical_skills and responsibilities.
+        - Do NOT repeat scenario, text or competency of questoes_existentes.
+        - All text in the language of the job. No extra fields.
         """;
 
     private const string PromptAvaliacaoUsuario =
@@ -119,19 +131,110 @@ public class NextAgentService
     public NextAgentService(HttpClient http)
         => _http = http;
 
-    /// <summary>Operação generate_question: 10 questões (10 por slot fixo).</summary>
+    /// <summary>
+    /// Operação generate_question: 10 questões geradas por tipo (6 única, 2 múltipla, 2 dissertativa).
+    /// Lotes por tipo tornam o formato determinístico mesmo com um modelo local pequeno.
+    /// </summary>
     public async Task<List<QuestaoAgenteDto>> GerarQuestoes(object payloadVaga)
     {
+        var todas = new List<QuestaoAgenteDto>();
+
+        var unicas = await GerarLotePorTipo(
+            "unica_escolha", 6,
+            "Q1 comportamental, Q2 tecnica, Q3 situacional, Q4 comportamental, Q5 tecnica, Q6 situacional",
+            payloadVaga, todas);
+        todas.AddRange(unicas);
+
+        var multiplas = await GerarLotePorTipo(
+            "multipla_escolha", 2,
+            "Q1 tecnica, Q2 situacional",
+            payloadVaga, todas);
+        todas.AddRange(multiplas);
+
+        var dissertativas = await GerarLotePorTipo(
+            "dissertativa", 2,
+            "Q1 comportamental, Q2 tecnica",
+            payloadVaga, todas);
+        todas.AddRange(dissertativas);
+
+        return todas;
+    }
+
+    /// <summary>
+    /// Gera um lote homogêneo (um único tipo de questão) para garantir a distribuição
+    /// 6/2/2 sem depender do modelo respeitar uma tabela mista.
+    /// </summary>
+    private async Task<List<QuestaoAgenteDto>> GerarLotePorTipo(
+        string tipoEsperado,
+        int quantidade,
+        string planoClassificacoes,
+        object payloadVaga,
+        List<QuestaoAgenteDto> jaGeradas)
+    {
+        var regraTipo = tipoEsperado switch
+        {
+            "unica_escolha" =>
+                "- Each question MUST have exactly 5 alternatives and exactly 1 correct alternative.\n" +
+                "- Ask for a verifiable fact/concept. NEVER ask opinion or 'which tool do you use/prefer' questions where multiple options are valid.\n",
+            "multipla_escolha" =>
+                "- Each question MUST have exactly 5 alternatives and 2 to 4 correct alternatives (select all that apply).\n" +
+                "- Wrong alternatives must be clearly incorrect.\n",
+            _ =>
+                "- Each question MUST be open-ended (dissertativa) with \"alternativas\": [].\n"
+        };
+
+        var systemPrompt =
+            "You are the question-generation engine of Next Hire.\n" +
+            $"Generate EXACTLY {quantidade} NEW questions, ALL with tipo_questao = \"{tipoEsperado}\".\n" +
+            $"Classification plan (classificacao_questao): {planoClassificacoes}.\n" +
+            "- NEVER generate verdadeiro_falso / verdadeiro ou falso.\n" +
+            "- Every question object MUST include texto_questao with the complete statement.\n" +
+            "- unica_escolha/multipla_escolha: direct question ending with ?.\n" +
+            regraTipo +
+            "- Base on title, cargo/occupation, technical_skills and responsibilities.\n" +
+            "- Do NOT repeat scenario, text or competency of questoes_existentes.\n" +
+            "- All text in the language of the job. No extra fields.\n" +
+            "- Reply with ONLY the JSON object.";
+
+        var existentes = jaGeradas
+            .Select(q => (object)new
+            {
+                texto_questao = q.texto_questao,
+                classificacao_questao = q.classificacao_questao,
+                tipo_questao = q.tipo_questao
+            })
+            .ToList();
+
         var payload = JsonSerializer.Serialize(new
         {
-            operacao = "generate_question",
-            quantidade = 10,
-            vaga = payloadVaga
+            operacao = "generate_more_question",
+            quantidade,
+            vaga = payloadVaga,
+            questoes_existentes = existentes
         });
 
-        return await ChamarAgenteAsync(
-            CarregarPromptConfig("system-prompt-generate-question.md", PromptGerarQuestao),
-            payload, quantidadeEsperada: 10);
+        return await ChamarComValidacaoAsync(
+            systemPrompt,
+            payload,
+            CriarResponseFormatQuestoes(quantidade),
+            conteudo =>
+            {
+                var questoes = ExtrairQuestoes(conteudo);
+                ValidarQuestoes(questoes, quantidade);
+
+                if (questoes.Any(q => ConverterTipoQuestao(q.tipo_questao) != ConverterTipoQuestao(tipoEsperado)))
+                    throw new Exception($"Todas as questões devem ser do tipo {tipoEsperado}.");
+
+                var textosAnteriores = jaGeradas
+                    .Select(q => q.texto_questao.Trim())
+                    .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+                if (questoes.Any(q => textosAnteriores.Contains(q.texto_questao.Trim())))
+                    throw new Exception("Questão repetida em relação aos lotes anteriores; gere questões diferentes.");
+
+                return questoes;
+            },
+            descricaoRetorno: "questões válidas");
     }
 
     /// <summary>Operação generate_more_question: 5 questões novas sem repetir as existentes.</summary>
@@ -235,43 +338,60 @@ public class NextAgentService
             {
                 name = "questoes_vaga",
                 strict = true,
-                schema = new
+                schema = new Dictionary<string, object>
                 {
-                    type = "object",
-                    properties = new Dictionary<string, object>
+                    ["type"] = "object",
+                    ["properties"] = new Dictionary<string, object>
                     {
                         ["questoes"] = new Dictionary<string, object>
                         {
                             ["type"] = "array",
+                            ["minItems"] = quantidadeEsperada,
+                            ["maxItems"] = quantidadeEsperada,
                             ["items"] = new Dictionary<string, object>
                             {
                                 ["type"] = "object",
+                                ["additionalProperties"] = false,
                                 ["properties"] = new Dictionary<string, object>
                                 {
                                     ["texto_questao"] = new Dictionary<string, object> { ["type"] = "string" },
-                                    ["classificacao_questao"] = new Dictionary<string, object> { ["type"] = "string" },
-                                    ["tipo_questao"] = new Dictionary<string, object> { ["type"] = "string" },
-                                    ["dificuldade"] = new Dictionary<string, object> { ["type"] = "string" },
+                                    ["classificacao_questao"] = new Dictionary<string, object>
+                                    {
+                                        ["type"] = "string",
+                                        ["enum"] = new[] { "comportamental", "tecnica", "situacional" }
+                                    },
+                                    ["tipo_questao"] = new Dictionary<string, object>
+                                    {
+                                        ["type"] = "string",
+                                        ["enum"] = new[] { "unica_escolha", "multipla_escolha", "dissertativa" }
+                                    },
+                                    ["dificuldade"] = new Dictionary<string, object>
+                                    {
+                                        ["type"] = "string",
+                                        ["enum"] = new[] { "facil", "media", "dificil" }
+                                    },
                                     ["alternativas"] = new Dictionary<string, object>
                                     {
                                         ["type"] = "array",
                                         ["items"] = new Dictionary<string, object>
                                         {
                                             ["type"] = "object",
+                                            ["additionalProperties"] = false,
                                             ["properties"] = new Dictionary<string, object>
                                             {
                                                 ["texto_alternativa"] = new Dictionary<string, object> { ["type"] = "string" },
                                                 ["alternativa_correta"] = new Dictionary<string, object> { ["type"] = "boolean" }
-                                            }
+                                            },
+                                            ["required"] = new[] { "texto_alternativa", "alternativa_correta" }
                                         }
                                     }
-                                }
-                            },
-                            ["minItems"] = quantidadeEsperada,
-                            ["maxItems"] = quantidadeEsperada
+                                },
+                                ["required"] = new[] { "texto_questao", "classificacao_questao", "tipo_questao", "dificuldade", "alternativas" }
+                            }
                         }
                     },
-                    required = new[] { "questoes" }
+                    ["required"] = new[] { "questoes" },
+                    ["additionalProperties"] = false
                 }
             }
         };
@@ -316,24 +436,41 @@ public class NextAgentService
         Func<string?, T> interpretar,
         string descricaoRetorno)
     {
-        var corpo = new Dictionary<string, object?>
-        {
-            ["model"] = Modelo,
-            ["messages"] = new object[]
-            {
-                new { role = "system", content = systemPrompt },
-                new { role = "user", content = userPayload }
-            },
-            ["temperature"] = 0.2,
-            ["max_tokens"] = 8192,
-            ["stream"] = false,
-            ["response_format"] = responseFormat
-        };
-
         Exception? ultimoErro = null;
+        string? conteudoAnterior = null;
 
         for (int tentativa = 1; tentativa <= MaxTentativas; tentativa++)
         {
+            var mensagens = new List<object>
+            {
+                new { role = "system", content = systemPrompt },
+                new { role = "user", content = userPayload }
+            };
+
+            if (tentativa > 1 && ultimoErro is not null)
+            {
+                if (!string.IsNullOrWhiteSpace(conteudoAnterior))
+                    mensagens.Add(new { role = "assistant", content = conteudoAnterior });
+
+                mensagens.Add(new
+                {
+                    role = "user",
+                    content = $"A resposta anterior foi rejeitada na validação: {ultimoErro.Message} " +
+                              "Corrija exatamente esse problema, siga o schema e as regras do system prompt " +
+                              "e responda somente com o JSON."
+                });
+            }
+
+            var corpo = new Dictionary<string, object?>
+            {
+                ["model"] = Modelo,
+                ["messages"] = mensagens,
+                ["temperature"] = 0.2,
+                ["max_tokens"] = 8192,
+                ["stream"] = false,
+                ["response_format"] = responseFormat
+            };
+
             try
             {
                 var resposta = await _http.PostAsJsonAsync("/v1/chat/completions", corpo);
@@ -346,6 +483,8 @@ public class NextAgentService
                     .GetProperty("content")
                     .GetString();
 
+                conteudoAnterior = conteudo;
+                Console.WriteLine($"[NextAgent] Resposta bruta: {(conteudo?.Length > 4000 ? conteudo[..4000] : conteudo)}");
                 return interpretar(conteudo);
             }
             catch (Exception ex)
@@ -425,6 +564,28 @@ public class NextAgentService
     /// 4. regras de gabarito (1 correta em unica/vf; 1 a 4 em multipla);
     /// 5. sem textos duplicados no lote.
     /// </summary>
+    /// <summary>
+    /// O modelo insiste em prefixar V/F com "Verdadeiro ou falso:"; removemos o prefixo
+    /// para manter o enunciado como afirmação declarativa (sem perder conteúdo).
+    /// </summary>
+    private static string RemoverPrefixoVerdadeiroFalso(string? texto)
+    {
+        var normalizado = (texto ?? string.Empty).Trim();
+        var prefixos = new[]
+        {
+            "verdadeiro ou falso:", "verdade ou falso:",
+            "verdadeiro/falso:", "verdade/falso:", "v/f:"
+        };
+
+        foreach (var prefixo in prefixos)
+        {
+            if (normalizado.StartsWith(prefixo, StringComparison.OrdinalIgnoreCase))
+                return normalizado[prefixo.Length..].Trim();
+        }
+
+        return normalizado;
+    }
+
     private static void ValidarQuestoes(List<QuestaoAgenteDto> questoes, int quantidadeEsperada)
     {
         if (questoes.Count != quantidadeEsperada)
@@ -440,11 +601,55 @@ public class NextAgentService
             var tipo = ConverterTipoQuestao(questao.tipo_questao);
             _ = ConverterClassificacaoQuestao(questao.classificacao_questao);
 
+            if (tipo == TipoQuestaoEnum.VerdadeiroFalso)
+                throw new Exception("verdadeiro_falso não é permitido; use unica_escolha, multipla_escolha ou dissertativa.");
+
             if (!string.IsNullOrWhiteSpace(questao.dificuldade)
                 && !dificuldadesValidas.Contains(questao.dificuldade.Trim().ToLowerInvariant()))
                 throw new Exception($"Dificuldade inválida: {questao.dificuldade}.");
 
             var totalCorretas = questao.alternativas.Count(a => a.alternativa_correta == true);
+            var textoNormalizado = RemoverPrefixoVerdadeiroFalso(questao.texto_questao);
+            questao.texto_questao = textoNormalizado;
+            // dissertativa com alternativas vazias (ex.: [{}]) é um ruído comum do modelo;
+            // limpamos em vez de rejeitar o lote inteiro.
+            if (tipo == TipoQuestaoEnum.Dissertativa
+                && questao.alternativas.All(a => string.IsNullOrWhiteSpace(a.texto_alternativa)))
+            {
+                questao.alternativas.Clear();
+            }
+
+            var alternativasTexto = questao.alternativas
+                .Select(a => a.texto_alternativa?.Trim() ?? string.Empty)
+                .ToList();
+
+            if (alternativasTexto.Any(string.IsNullOrWhiteSpace))
+                throw new Exception("Alternativa sem texto retornada pelo agente.");
+
+            if (alternativasTexto.Count != alternativasTexto.Distinct(StringComparer.OrdinalIgnoreCase).Count())
+            {
+                var vistos = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+                foreach (var alternativa in questao.alternativas)
+                {
+                    var texto = alternativa.texto_alternativa?.Trim() ?? string.Empty;
+                    if (vistos.Add(texto))
+                        continue;
+
+                    var substituto = "Nenhuma das anteriores";
+                    var numero = 2;
+                    while (!vistos.Add(substituto))
+                        substituto = $"Nenhuma das anteriores ({numero++})";
+
+                    alternativa.texto_alternativa = substituto;
+                    alternativa.alternativa_correta = false;
+                }
+
+                alternativasTexto = questao.alternativas
+                    .Select(a => a.texto_alternativa?.Trim() ?? string.Empty)
+                    .ToList();
+                totalCorretas = questao.alternativas.Count(a => a.alternativa_correta == true);
+            }
 
             switch (tipo)
             {
@@ -461,6 +666,36 @@ public class NextAgentService
                 case TipoQuestaoEnum.VerdadeiroFalso:
                     if (questao.alternativas.Count != 2 || totalCorretas != 1)
                         throw new Exception("verdadeiro_falso exige 2 alternativas com exatamente 1 correta.");
+
+                    var textoLower = textoNormalizado.ToLowerInvariant();
+                    var proibidosVf = new[]
+                    {
+                        "explique", "descreva", "justifique", "comente",
+                        "cite", "detalhe", "informe", "verdade ou falso", "verdadeiro ou falso"
+                    };
+
+                    if (textoNormalizado.Contains('?') || proibidosVf.Any(p => textoLower.Contains(p)))
+                        throw new Exception("verdadeiro_falso deve ser uma afirmação declarativa, sem pedir explicação ou justificativa.");
+
+                    var respostasVf = alternativasTexto
+                        .Select(t => t.ToLowerInvariant())
+                        .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+                    if (respostasVf.SetEquals(new[] { "verdade", "falso" }))
+                    {
+                        foreach (var alternativa in questao.alternativas)
+                        {
+                            alternativa.texto_alternativa = alternativa.texto_alternativa
+                                .Trim()
+                                .Equals("verdade", StringComparison.OrdinalIgnoreCase)
+                                    ? "Verdadeiro"
+                                    : "Falso";
+                        }
+                    }
+                    else if (!respostasVf.SetEquals(new[] { "verdadeiro", "falso" }))
+                    {
+                        throw new Exception("verdadeiro_falso exige alternativas exatamente 'Verdadeiro' e 'Falso'.");
+                    }
                     break;
 
                 case TipoQuestaoEnum.Dissertativa:
@@ -468,6 +703,29 @@ public class NextAgentService
                         throw new Exception("dissertativa não pode ter alternativas.");
                     break;
             }
+        }
+
+        if (quantidadeEsperada == 5)
+        {
+            var tiposLote = questoes
+                .Select(q => ConverterTipoQuestao(q.tipo_questao))
+                .ToHashSet();
+
+            var totalUnica = tiposLote.Count(t => t == TipoQuestaoEnum.UnicaEscolha);
+            var totalMultipla = tiposLote.Count(t => t == TipoQuestaoEnum.MultiplaEscolha);
+            var totalDissertativa = tiposLote.Count(t => t == TipoQuestaoEnum.Dissertativa);
+
+            if (totalUnica != 3 || totalMultipla != 1 || totalDissertativa != 1)
+            {
+                throw new Exception("O lote deve ter exatamente 3 unica_escolha, 1 multipla_escolha e 1 dissertativa (sem verdadeiro_falso).");
+            }
+
+            var classificacoesLote = questoes
+                .Select(q => ConverterClassificacaoQuestao(q.classificacao_questao))
+                .ToHashSet();
+
+            if (classificacoesLote.Count < 3)
+                throw new Exception("O lote deve conter questões comportamentais, tecnicas e situacionais.");
         }
 
         if (questoes.GroupBy(q => q.texto_questao.Trim(), StringComparer.OrdinalIgnoreCase).Any(g => g.Count() > 1))

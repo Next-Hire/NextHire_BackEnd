@@ -195,6 +195,10 @@
             {
               "Name": "local_endereco",
               "PropertyName": "LocalEndereco"
+            },
+            {
+              "Name": "regime_contratual",
+              "PropertyName": "RegimeContratual"
             }
           ],
           "Navigations": [

@@ -28,6 +28,13 @@ namespace NextHire_API.Applications.Email
                 ?? throw new InvalidOperationException("CONNECTION_STRING não configurada.");
         }
 
+        public async Task<bool> TabelaExisteAsync(CancellationToken ct = default)
+        {
+            await using var conexao = await AbrirAsync(ct);
+            await using var cmd = new NpgsqlCommand("SELECT to_regclass('public.email_outbox') IS NOT NULL;", conexao);
+            return (bool)(await cmd.ExecuteScalarAsync(ct) ?? false);
+        }
+
         private async Task<NpgsqlConnection> AbrirAsync(CancellationToken ct)
         {
             var conexao = new NpgsqlConnection(_connectionString);

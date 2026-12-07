@@ -36,9 +36,11 @@ namespace NextHire_API.DTOs.VagaDTO
 
         public string localEndereco { get; set; }
 
+        public string regimeContratual { get; set; }
+
         public string escalaTrabalho { get; set; }
 
-        public List<string> habilidades { get; set; }
+        public List<HabilidadeVagaDto> habilidades { get; set; }
 
         public List<string> codHabilidade { get; set; }
 
@@ -57,5 +59,7 @@ namespace NextHire_API.DTOs.VagaDTO
         public string Titulo { get; set; } = null!;
 
         public string modeloTrabalho { get; set; }
+
+        public int totalIncritos { get; set; }
     }
 }

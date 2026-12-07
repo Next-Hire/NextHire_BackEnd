@@ -35,7 +35,7 @@ using NextHire_API.Repositories; // adicione no topo do Program.cs, se necessár
 // ser definido antes de qualquer configuração do Npgsql/EF (e não depois do Build).
 AppContext.SetSwitch("Npgsql.EnableLegacyTimestampBehavior", true);
 
-Env.Load();
+Env.NoClobber().Load();
 System.IdentityModel.Tokens.Jwt.JwtSecurityTokenHandler.DefaultInboundClaimTypeMap.Clear();
 
 var builder = WebApplication.CreateBuilder(args);
@@ -71,7 +71,7 @@ if (Encoding.UTF8.GetByteCount(jwtKey) < 32)
 
 var rbosfBaseUrl = Environment.GetEnvironmentVariable("RBOSF_API_BASE_URL")
     ?? builder.Configuration["Rbosf:BaseUrl"]
-    ?? "http://localhost:5116/escoapi/v1/";
+    ?? "http://localhost:8081/rbosfapi/v1/";
 
 if (!Uri.TryCreate($"{rbosfBaseUrl.TrimEnd('/')}/", UriKind.Absolute, out Uri? rbosfUri))
     throw new Exception("RBOSF_API_BASE_URL inválida.");
@@ -147,6 +147,7 @@ var dataSourceBuilder = new NpgsqlDataSourceBuilder(conexaoBanco);
 dataSourceBuilder.MapEnum<ClassificacaoQuestaoEnum>("classificacao_questao_enum");
 dataSourceBuilder.MapEnum<EscalaTrabalhoEnum>("escala_trabalho_enum");
 dataSourceBuilder.MapEnum<ModeloTrabalhoEnum>("modelo_trabalho_enum");
+dataSourceBuilder.MapEnum<RegimeContratualEnum>("regime_contratual_enum");
 dataSourceBuilder.MapEnum<NivelPrioridadeEnum>("nivel_prioridade_enum");
 dataSourceBuilder.MapEnum<SituacaoProfissionalEnum>("situacao_profissional_enum");
 dataSourceBuilder.MapEnum<StatusRelacaoEnum>("status_relacao_enum");
@@ -163,6 +164,7 @@ builder.Services.AddDbContext<NextHireContext>(options =>
         npgsql.MapEnum<ClassificacaoQuestaoEnum>("classificacao_questao_enum");
         npgsql.MapEnum<EscalaTrabalhoEnum>("escala_trabalho_enum");
         npgsql.MapEnum<ModeloTrabalhoEnum>("modelo_trabalho_enum");
+        npgsql.MapEnum<RegimeContratualEnum>("regime_contratual_enum");
         npgsql.MapEnum<NivelPrioridadeEnum>("nivel_prioridade_enum");
         npgsql.MapEnum<SituacaoProfissionalEnum>("situacao_profissional_enum");
         npgsql.MapEnum<StatusRelacaoEnum>("status_relacao_enum");
@@ -332,7 +334,7 @@ builder.Services.AddScoped<AvaliacaoAgenteService>();
 builder.Services.AddSingleton<EmailOutboxStore>();
 builder.Services.AddScoped<IEmailService, SmtpEmailService>();
 builder.Services.AddScoped<NotificationService>();
-// builder.Services.AddHostedService<EmailOutboxWorker>();
+builder.Services.AddHostedService<EmailOutboxWorker>();
 
 // cors btw
 

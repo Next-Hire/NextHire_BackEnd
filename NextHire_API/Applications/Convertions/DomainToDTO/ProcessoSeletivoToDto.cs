@@ -35,14 +35,9 @@ namespace NextHire_API.Convertions.DomainToDTO
                 NomeVaga = processo.Vaga?.Titulo ?? string.Empty,
                 nomeSetor = processo.Vaga?.Setor?.Nome ?? string.Empty,
                 StatusProcessoSeletivo = processo.StatusProcessoSeletivo == true ? "Ativo" : "Inativo",
-                tipoPrioridade = FormatarPrioridade(processo?.Vaga?.NivelPrioridadeVaga),
+                tipoPrioridade = FormatarPrioridade(processo.Vaga?.NivelPrioridadeVaga),
                 nomeGestor = processo.Vaga?.Setor?.Gestor?.FirstOrDefault()?.Nome ?? string.Empty,
                 totalCandidatos = processo.Vaga?.CurriculoVaga?.Count() ?? 0
-
-         
-
-                
-                
             };
         }
 

@@ -24,7 +24,8 @@ namespace NextHireAPI.Convertions.DomainToDTO
                 PrimeiroAcesso = usuario.PrimeiroAcesso,
                 StatusUsuario = usuario.StatusUsuario,
                 TipoUsuario = usuario.TipoUsuario,
-                isOAuth = usuario.IsOauth ?? false
+                isOAuth = usuario.IsOauth ?? false,
+                EmpresaId = empresa?.EmpresaId
             };
         }
 

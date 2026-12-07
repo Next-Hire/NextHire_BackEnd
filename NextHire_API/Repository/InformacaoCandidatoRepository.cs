@@ -25,7 +25,7 @@ namespace NextHire_API.Repository
             if (informacaoCandidato == null)
                 throw new ArgumentNullException(nameof(informacaoCandidato));
 
-            var informacaoExistente = _context.InformacaoCandidato.Find(id);
+            var informacaoExistente = _context.InformacaoCandidato.Find(id) ?? _context.InformacaoCandidato.FirstOrDefault(i => i.CandidatoId == informacaoCandidato.CandidatoId);
             if (informacaoExistente == null)
                 throw new KeyNotFoundException("Informações do candidato não encontradas.");
 
@@ -36,9 +36,13 @@ namespace NextHire_API.Repository
             informacaoExistente.Telefone = informacaoCandidato.Telefone;
             informacaoExistente.SituacaoProfissional = informacaoCandidato.SituacaoProfissional;
             informacaoExistente.Habilidade = informacaoCandidato.Habilidade;
+            informacaoExistente.Contato = informacaoCandidato.Contato;
+            informacaoExistente.Endereco = informacaoCandidato.Endereco;
 
             _context.SaveChanges();
         }
+        
+        
 
         public InformacaoCandidato BuscarPorCandidato(int candidatoId)
         {

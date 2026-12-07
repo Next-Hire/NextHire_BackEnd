@@ -105,7 +105,7 @@ namespace NextHireAPI.Applications.Services
             await _repository.CadastrarCandidato(UsuarioToDto.CandidatoDtoToDomain(candidato));
         }
 
-        public async Task AtualizarUsuarioGeral(int usuarioId, AtualizarUsuarioDto usuarioAtualizado)
+        public async Task AtualizarUsuarioGeral(int usuarioId, AtualizarUsuarioDto? usuarioAtualizado)
         {
             if (String.IsNullOrWhiteSpace(usuarioAtualizado.Nome) && string.IsNullOrWhiteSpace(usuarioAtualizado.Email))
                 throw new DomainException("Altere pelo menos um campo!");
@@ -114,6 +114,15 @@ namespace NextHireAPI.Applications.Services
                 throw new DomainException("Digite um email válido.");
 
             await _repository.AtualizarUsuarioGeral(usuarioId, UsuarioToDto.AtualizarUsuarioDtoToDomain(usuarioAtualizado));
+        }
+
+
+        public async Task AtualizarCandidato(int usuarioId, AtualizarUsuarioDto? atualizarUsuarioDto)
+        {
+            if (!string.IsNullOrWhiteSpace(atualizarUsuarioDto.Email) && !EmailService.ValidarEmail(atualizarUsuarioDto.Email))
+                throw new DomainException("Digite um email válido.");
+
+            await _repository.AtualizarUsuarioGeral(usuarioId, UsuarioToDto.AtualizarUsuarioDtoToDomain(atualizarUsuarioDto));
         }
 
         public async Task AtualizarSenha(string email, string senha, string codigoVerificacao)

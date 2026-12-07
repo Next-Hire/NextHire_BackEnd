@@ -233,6 +233,32 @@ namespace NextHireAPI.Controllers
                 return BadRequest(ex.Message);
             }
         }
+        
+        /// <summary>Atualiza os dados gerais de um usuário (candidato ou funcionário).</summary>
+        /// <param name="usuarioId">ID do usuário a ser atualizado.</param>
+        /// <param name="usuarioAtualizado">Novos dados do usuário.</param>
+        /// <returns>Resposta vazia com status 204.</returns>
+        [HttpPatch("nulo/{usuarioId}")]
+        [Authorize(Policy = "SomenteProprioUsuario")]
+        [SwaggerOperation(Summary = "Atualiza os dados gerais de um usuário", Description = "Atualiza os dados gerais (candidato ou funcionário) do usuário informado. Somente o próprio usuário autenticado (ID do token igual ao da rota) pode executar a alteração.")]
+        [SwaggerResponse(204, "Usuário atualizado com sucesso.")]
+        [SwaggerResponse(403, "Usuário autenticado não corresponde ao usuário da rota.")]
+        [SwaggerResponse(400, "Dados inválidos, usuário inexistente ou nenhuma alteração detectada.")]
+        public async Task<IActionResult> AtualizarUsuarioNulo(
+            int usuarioId,
+            [FromBody] AtualizarUsuarioDto usuarioAtualizado)
+        {
+            try
+            {
+                await _service.AtualizarCandidato(usuarioId, usuarioAtualizado);
+
+                return NoContent();
+            }
+            catch (DomainException ex)
+            {
+                return BadRequest(ex.Message);
+            }
+        }
 
         /// <summary>Envia um código de verificação por e-mail para recuperação de senha.</summary>
         /// <param name="email">E-mail do usuário que receberá o código de verificação.</param>

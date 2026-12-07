@@ -12,6 +12,21 @@ namespace NextHire_API.DTOs.HabilidadeDto
         public List<string>? NomesAlternativos { get; set; }
     }
 
+    public class RbosfNivelHabilidadeDto
+    {
+        public short Nivel { get; set; }
+        public string? NomeNivel { get; set; }
+        public string? DescricaoNivel { get; set; }
+        public string? Descritor { get; set; }
+    }
+
+    public class RbosfNivelGlobalDto
+    {
+        public short Nivel { get; set; }
+        public string? Nome { get; set; }
+        public string? Descricao { get; set; }
+    }
+
     public class CompetenciasPorSetorDto
     {
         public string Setor { get; set; } = null!;

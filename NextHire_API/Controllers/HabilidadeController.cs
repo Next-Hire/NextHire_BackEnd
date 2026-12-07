@@ -88,6 +88,29 @@ namespace NextHire_API.Controllers
             }
         }
 
+        /// <summary>Lista os níveis de uma habilidade do RBOSF pelo código.</summary>
+        /// <param name="codigo">Código da habilidade no RBOSF (ex.: DBAD).</param>
+        /// <param name="cancellationToken">Token de cancelamento da requisição.</param>
+        /// <returns>Níveis válidos da habilidade, com nome e descrição de cada nível.</returns>
+        [HttpGet("rbosf/niveis/codigo/{codigo}")]
+        [AllowAnonymous]
+        [SwaggerOperation(Summary = "Lista os níveis de uma habilidade do RBOSF", Description = "Resolve o código da habilidade no RBOSF e retorna a faixa de níveis SFIA com o descritor de cada nível.")]
+        [SwaggerResponse(200, "Níveis retornados com sucesso.", typeof(List<RbosfNivelHabilidadeDto>))]
+        [SwaggerResponse(400, "Código inválido ou erro ao consultar o RBOSF.")]
+        public async Task<ActionResult<List<RbosfNivelHabilidadeDto>>> BuscarNiveisNoRbosfPorCodigo(
+            string codigo,
+            CancellationToken cancellationToken)
+        {
+            try
+            {
+                return Ok(await _service.BuscarNiveisNoRbosfPorCodigo(codigo, cancellationToken));
+            }
+            catch (Exception ex)
+            {
+                return BadRequest(ex.Message);
+            }
+        }
+
         /// <summary>Importa habilidades do RBOSF para o catálogo do NextHire.</summary>
         /// <param name="dto">Códigos das habilidades selecionadas.</param>
         /// <param name="cancellationToken">Token de cancelamento da requisição.</param>

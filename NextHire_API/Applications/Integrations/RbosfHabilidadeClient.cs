@@ -40,6 +40,12 @@ namespace NextHire_API.Applications.Integrations
         public Task<List<RbosfHabilidadeDto>> BuscarHabilidadesPorOcupacaoAsync(int ocupacaoId, CancellationToken cancellationToken = default)
             => BuscarListaAsync<RbosfHabilidadeDto>($"ocupacao/ocupacaoId/{ocupacaoId}/habilidades", cancellationToken);
 
+        public Task<List<RbosfNivelHabilidadeDto>> BuscarNiveisPorHabilidadeIdAsync(int habilidadeId, CancellationToken cancellationToken = default)
+            => BuscarListaAsync<RbosfNivelHabilidadeDto>($"habilidade/{habilidadeId}/niveis", cancellationToken);
+
+        public Task<List<RbosfNivelGlobalDto>> BuscarNiveisGlobaisAsync(CancellationToken cancellationToken = default)
+            => BuscarListaAsync<RbosfNivelGlobalDto>("habilidade/niveis", cancellationToken);
+
         private async Task<List<T>> BuscarListaAsync<T>(string caminho, CancellationToken cancellationToken)
         {
             using HttpResponseMessage resposta = await _httpClient.GetAsync(caminho, cancellationToken);

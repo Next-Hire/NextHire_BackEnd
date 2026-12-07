@@ -53,6 +53,41 @@ namespace NextHire_API.Applications.Services
             return await _rbosf.BuscarPorTermoAsync(termo, classificacaoNormalizada, cancellationToken);
         }
 
+        public async Task<List<RbosfNivelHabilidadeDto>> BuscarNiveisNoRbosfPorCodigo(string codigo, CancellationToken cancellationToken = default)
+        {
+            if (string.IsNullOrWhiteSpace(codigo))
+                throw new Exception("Insira um código de habilidade.");
+
+            codigo = codigo.Trim().ToUpperInvariant();
+
+            if (codigo.Length < 3 || codigo.Length > 8)
+                throw new Exception("Insira um código com 3 a 8 caracteres.");
+
+            List<RbosfHabilidadeDto> habilidades = await _rbosf.BuscarPorCodigoAsync(codigo, cancellationToken);
+            RbosfHabilidadeDto? habilidade = habilidades.FirstOrDefault();
+
+            if (habilidade is null || habilidade.HabilidadeId <= 0)
+                return new List<RbosfNivelHabilidadeDto>();
+
+            List<RbosfNivelHabilidadeDto> niveis =
+                await _rbosf.BuscarNiveisPorHabilidadeIdAsync(habilidade.HabilidadeId, cancellationToken);
+
+            if (niveis.Count > 0)
+                return niveis;
+
+            //? sem descritores específicos: usa os 7 níveis gerais (SFIA) como fallback
+            List<RbosfNivelGlobalDto> globais = await _rbosf.BuscarNiveisGlobaisAsync(cancellationToken);
+
+            return globais
+                .Select(nivel => new RbosfNivelHabilidadeDto
+                {
+                    Nivel = nivel.Nivel,
+                    NomeNivel = nivel.Nome,
+                    DescricaoNivel = nivel.Descricao
+                })
+                .ToList();
+        }
+
         public async Task<CompetenciasPorSetorDto> BuscarCompetenciasPorSetor(string nomeSetor, int limite = 200, CancellationToken cancellationToken = default)
         {
             if (string.IsNullOrWhiteSpace(nomeSetor))

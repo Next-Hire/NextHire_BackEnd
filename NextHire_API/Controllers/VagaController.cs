@@ -1,6 +1,5 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Swashbuckle.AspNetCore.Annotations;
 using NextHire_API.Applications.Services;
@@ -17,16 +16,13 @@ namespace NextHireAPI.Controllers
     public class VagaController : ControllerBase
     {
         private readonly VagaService _service;
-        private readonly IServiceScopeFactory _scopeFactory;
         private readonly ILogger<VagaController> _logger;
 
         public VagaController(
             VagaService service,
-            IServiceScopeFactory scopeFactory,
             ILogger<VagaController> logger)
         {
             _service = service;
-            _scopeFactory = scopeFactory;
             _logger = logger;
         }
 
@@ -213,8 +209,6 @@ namespace NextHireAPI.Controllers
                     _logger.LogWarning(ex, "Não foi possível enviar a vaga {vagaId} para os gestores.", vagaId);
                 }
 
-                GerarQuestoesEmSegundoPlano(vagaId);
-
                 return StatusCode(201, new
                 {
                     mensagem = "Vaga cadastrada com sucesso.",
@@ -225,29 +219,6 @@ namespace NextHireAPI.Controllers
             {
                 return BadRequest(ex.Message);
             }
-        }
-
-        /// <summary>
-        /// Inicia a geração das questões da vaga em segundo plano, sem bloquear o cadastro.
-        /// </summary>
-        private void GerarQuestoesEmSegundoPlano(int vagaId)
-        {
-            _ = Task.Run(async () =>
-            {
-                try
-                {
-                    using IServiceScope scope = _scopeFactory.CreateScope();
-                    QuestaoService questaoService = scope.ServiceProvider.GetRequiredService<QuestaoService>();
-
-                    var questoes = await questaoService.GerarQuestoesDaVaga(vagaId);
-
-                    _logger.LogInformation("Geradas {total} questões para a vaga {vagaId}.", questoes.Count, vagaId);
-                }
-                catch (Exception ex)
-                {
-                    _logger.LogError(ex, "Falha ao gerar questões para a vaga {vagaId}.", vagaId);
-                }
-            });
         }
 
         /// <summary>Atualiza os dados de uma vaga existente (atualização completa do corpo informado).</summary>

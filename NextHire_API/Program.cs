@@ -257,6 +257,13 @@ builder.Services.AddHttpClient<IRbosfHabilidadeClient, RbosfHabilidadeClient>(cl
     client.Timeout = TimeSpan.FromSeconds(10);
 });
 
+// Localidades (estados e cidades) - API publica do IBGE
+builder.Services.AddHttpClient<IIbgeLocalidadeClient, IbgeLocalidadeClient>(client =>
+{
+    client.BaseAddress = new Uri("https://servicodados.ibge.gov.br/api/v1/localidades/");
+    client.Timeout = TimeSpan.FromSeconds(60);
+});
+
 // Experiencia profissional
 builder.Services.AddScoped<IExperienciaProfissionalRepository, ExperienciaProfissionalRepository>();
 builder.Services.AddScoped<ExperienciaProfissionalService>();

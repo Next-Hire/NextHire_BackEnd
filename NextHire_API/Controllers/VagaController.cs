@@ -215,7 +215,11 @@ namespace NextHireAPI.Controllers
 
                 GerarQuestoesEmSegundoPlano(vagaId);
 
-                return StatusCode(201, "Vaga cadastrada com sucesso.");
+                return StatusCode(201, new
+                {
+                    mensagem = "Vaga cadastrada com sucesso.",
+                    vagaId
+                });
             }
             catch (DomainException ex)
             {

@@ -16,21 +16,26 @@ Generate EXACTLY 10 questions, one per slot below, in this exact order:
 | Slot | classificacao_questao | tipo_questao | dificuldade | nº alternativas |
 |------|----------------------|--------------|-------------|-----------------|
 | Q1 | comportamental | unica_escolha | media | 5 |
-| Q2 | comportamental | dissertativa | media | 0 |
-| Q3 | comportamental | multipla_escolha | dificil | 5 |
-| Q4 | tecnica | unica_escolha | facil | 5 |
-| Q5 | tecnica | multipla_escolha | facil | 5 |
+| Q2 | comportamental | multipla_escolha | media | 5 |
+| Q3 | tecnica | unica_escolha | facil | 5 |
+| Q4 | tecnica | unica_escolha | media | 5 |
+| Q5 | tecnica | multipla_escolha | dificil | 5 |
 | Q6 | tecnica | dissertativa | dificil | 0 |
-| Q7 | tecnica | multipla_escolha | media | 5 |
+| Q7 | situacional | unica_escolha | media | 5 |
 | Q8 | situacional | unica_escolha | dificil | 5 |
-| Q9 | situacional | multipla_escolha | media | 5 |
+| Q9 | situacional | unica_escolha | media | 5 |
 | Q10 | situacional | dissertativa | media | 0 |
+
+The global distribution MUST be: 6 unica_escolha, 2 multipla_escolha and 2 dissertativa.
 
 The "nº alternativas" column is the exact number of objects in "alternativas"
 for that question. Finish writing ALL alternatives before starting the next one.
 
 Hard rules:
 - unica_escolha: EXACTLY 5 alternatives, exactly 1 alternativa_correta=true.
+- unica_escolha: exactly 1 defensible correct answer. NEVER ask "qual ferramenta você utiliza/prefere"
+  or any opinion question where multiple options are valid. Ask for a verifiable fact/concept.
+- Behavioral unica_escolha: ask which conduct is most appropriate; only ONE option may be professionally acceptable.
 - multipla_escolha: EXACTLY 5 alternatives, 1 to 4 alternativa_correta=true.
 - dissertativa: "alternativas": [] (empty array).
 - Never use "Verdadeiro"/"Falso" as alternatives or turn a statement into a true/false question.

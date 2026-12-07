@@ -15,10 +15,12 @@ Generate EXACTLY 5 NEW questions, one per slot below, in this exact order:
 | Slot | classificacao_questao | tipo_questao | dificuldade | nº alternativas |
 |------|----------------------|--------------|-------------|-----------------|
 | Q1 | comportamental | unica_escolha | media | 5 |
-| Q2 | tecnica | multipla_escolha | media | 5 |
-| Q3 | tecnica | dissertativa | dificil | 0 |
-| Q4 | situacional | multipla_escolha | media | 5 |
+| Q2 | tecnica | unica_escolha | media | 5 |
+| Q3 | situacional | unica_escolha | dificil | 5 |
+| Q4 | tecnica | multipla_escolha | dificil | 5 |
 | Q5 | situacional | dissertativa | media | 0 |
+
+Every batch MUST have exactly: 3 unica_escolha, 1 multipla_escolha and 1 dissertativa.
 
 The "nº alternativas" column is the exact number of objects in "alternativas"
 for that question. Finish writing ALL alternatives of a question before
@@ -26,6 +28,9 @@ starting the next one. After each objective question, count: 1, 2, 3, 4, 5.
 
 Hard rules:
 - unica_escolha: EXACTLY 5 alternatives, exactly 1 alternativa_correta=true.
+- unica_escolha: exactly 1 defensible correct answer. NEVER ask "qual ferramenta você utiliza/prefere"
+  or any opinion question where multiple options are valid. Ask for a verifiable fact/concept.
+- Behavioral unica_escolha: ask which conduct is most appropriate; only ONE option may be professionally acceptable.
 - multipla_escolha: EXACTLY 5 alternatives, 1 to 4 alternativa_correta=true.
 - dissertativa: "alternativas": [] (empty array).
 - Never use "Verdadeiro"/"Falso" as alternatives or turn a statement into a true/false question.

@@ -49,48 +49,95 @@ namespace NextHire_API.Applications.S3
 
         private async Task<CurriculoDTO?> ProcessarBytesNaGroqAsync(byte[] bytesArquivo, string mimeType)
         {
-            string promptInstrucao = """
-                Extraia todas as informações deste currículo de forma precisa e retorne APENAS um objeto JSON válido seguindo exatamente esta estrutura:
-                {
-                  "nomeCompleto": "string",
-                  "email": "string",
-                  "telefone": "string",
-                  "resumoProfissional": "string",
-                  "habilidades": ["string"],
-                  "experiencias": [
-                    {
-                      "cargo": "string",
-                      "empresa": "string",
-                      "descricao": "string",
-                      "periodo": "string",
-                      "dataInicio": "string",
-                      "dataEncerramento" : "string"
-                    }
-                    ],
-                  "escolaridade": [
-                  {
-                  "nomeDaEscolaridade": "string",
-                  "tipoDeEscolaridade": "string",
-                  "periodoAnos": int,
-                  "dataInicio": "string",
-                  "dataEncerramento" : "string",
-                  "instituicao": "string"
-                  }
-                  ],
+     string promptInstrucao = """
+    Analise o conteúdo do currículo fornecido e extraia os dados estruturados retornando APENAS um objeto JSON válido, sem markdown ou textos adicionais, seguindo exatamente o esquema abaixo.
 
-                  "cursosExtras": [
-                  {
-                  "nomeCurso" : "string",
-                  "descricaoCurso" : "string",
-                  "periodoEmHoras": "string",
-                  "instituicao" : "string"
-                  }
-                  ]
-                  
-                }
+    REGRAS GERAIS DE EXTRAÇÃO:
+    1. O texto pode ter sido extraído de um PDF com múltiplas colunas, fazendo com que datas apareçam deslocadas algumas linhas abaixo de suas respectivas seções. Associe cada intervalo de datas ao bloco correto (Escolaridade vs. Certificações) pelo contexto:
+       - Datas com início e fim de formação acadêmica/técnica (ex: "Jan 2025 - Dez 2026") pertencem à escolaridade.
+       - Datas únicas de emissão ou com "No Expiration Date" / "Sem expiração" (ex: "Jul 2025 - No Expiration Date") pertencem às certificações.
+    2. Nunca invente informações, mas NUNCA omita parágrafos descritivos existentes abaixo de cargos, certificações ou cursos. Retorne "" apenas se realmente não houver descrição no texto. Se uma lista não tiver itens, retorne [].
 
-                E ainda faça com que experiencia se refira apenas às que o candidato deixe explicito, ou seja, projetos realizados não são experiências.
-                """;
+    REGRAS POR CAMPO:
+    - "telefone": número de telefone/WhatsApp do candidato, se houver.
+    - "endereco": cidade/estado ou endereço completo, se houver.
+    - "habilidades": liste linguagens, frameworks, bancos de dados, serviços de nuvem, ferramentas e metodologias citadas.
+    - "experiencias": inclua APENAS experiências profissionais formais (empregos, estágios, freelancer remunerado). Seções como "Projetos Realizados", "Projetos Acadêmicos" ou "Portfólio" NÃO são experiências profissionais e devem ser ignoradas (retorne [] se não houver experiência formal).
+      - "descricao": extraia integralmente as atividades, responsabilidades e conquistas descritas no cargo.
+      - "dataEncerramento": se o vínculo ainda estiver ativo (ex: "Atual", "Presente", "o momento", "Current"), preencha exatamente com "Atual". Caso contrário, informe a data de saída ou "" se não constar.
+    - "certificacoes": inclua apenas certificações oficiais emitidas por entidades reconhecidas (ex: Microsoft, AWS, Google Cloud, Cisco/CCNA, Oracle, CompTIA). Não inclua certificados de proficiência de idiomas aqui (coloque em "idiomas").
+      - "nomeEntidade": extraia o nome da organização emissora mesmo que esteja dentro do título (ex: em "Microsoft Certified: Azure AI Fundamentals", nomeEntidade é "Microsoft").
+      - "descricaoCertificacao": extraia o texto/parágrafo explicativo associado à certificação (mesmo que haja linhas de data entre o título da certificação e o parágrafo).
+      - "dataTirada": data de emissão/conclusão.
+      - "dataExpira": data de validade ou "No Expiration Date" / "Sem expiração", se informado.
+    - "escolaridade": inclua graduação, pós-graduação, ensino técnico ou ensino médio.
+      - "periodoAnos": número inteiro representando a duração total em anos calculada entre "dataInicio" e "dataEncerramento" (ex: Jan 2025 a Dez 2026 = 2). Retorne 0 apenas se não houver datas.
+    - "cursosExtras": inclua cursos livres, bootcamps e treinamentos extracurriculares com carga horária ou sem certificação oficial de fabricante.
+      - "nomeCurso": nome limpo do curso, sem repetir a instituição ou a carga horária se já estiverem nos outros campos.
+      - "descricaoCurso": extraia integralmente o parágrafo ou resumo dos conhecimentos abordados no curso logo abaixo do título.
+      - "periodoEmHoras": carga horária no formato encontrado (ex: "60h").
+    - "idiomas": extraia todos os idiomas mencionados no currículo (ex: "English B1 (TOEFL)" -> idioma: "English", nivel: "B1 (TOEFL)"; "Portuguese: Nativo" -> idioma: "Portuguese", nivel: "Nativo").
+    - "contatos": extraia links e canais de contato além do e-mail principal, como LinkedIn, GitHub, Portfólio ou site pessoal (ex: tipo: "LinkedIn", valor: "linkedin.com/in/nicollas-or-nicollas/").
+
+    ESQUEMA JSON OBRIGATÓRIO:
+    {
+      "nomeCompleto": "string",
+      "email": "string",
+      "telefone": "string",
+      "endereco": "string",
+      "resumoProfissional": "string",
+      "habilidades": ["string"],
+      "experiencias": [
+        {
+          "cargo": "string",
+          "empresa": "string",
+          "descricao": "string",
+          "periodo": "string",
+          "dataInicio": "string",
+          "dataEncerramento": "string"
+        }
+      ],
+      "certificacoes": [
+        {
+          "nomeCertificacao": "string",
+          "nomeEntidade": "string",
+          "descricaoCertificacao": "string",
+          "dataTirada": "string",
+          "dataExpira": "string"
+        }
+      ],
+      "escolaridade": [
+        {
+          "nomeDaEscolaridade": "string",
+          "tipoDeEscolaridade": "string",
+          "periodoAnos": 0,
+          "dataInicio": "string",
+          "dataEncerramento": "string",
+          "instituicao": "string"
+        }
+      ],
+      "cursosExtras": [
+        {
+          "nomeCurso": "string",
+          "descricaoCurso": "string",
+          "periodoEmHoras": "string",
+          "instituicao": "string"
+        }
+      ],
+      "idiomas": [
+        {
+          "idioma": "string",
+          "nivel": "string"
+        }
+      ],
+      "contatos": [
+        {
+          "tipo": "string",
+          "valor": "string"
+        }
+      ]
+    }
+    """;
 
             string modeloSelecionado;
             object userContent;

@@ -46,6 +46,16 @@ namespace NextHireAPI.Convertions.DomainToDTO
             };
         }
 
+        public static ListarCandidatoDtoResumo CandidatoDtoResumo(Usuario usuario)
+            => new ListarCandidatoDtoResumo()
+            {
+                CandidatoId = usuario.UsuarioId,
+                Email = usuario.Email,
+                Nome = usuario.Nome,
+                StatusUsuario = usuario.StatusUsuario ?? true,
+                TipoUsuario = usuario.TipoUsuario
+            };
+
         public static ListarCandidatoDto CandidatoToDto(Usuario usuario)
         {
             //? Limpa as referências de volta (candidato) das coleções aninhadas
@@ -124,7 +134,7 @@ namespace NextHireAPI.Convertions.DomainToDTO
         {
             byte[] salt = PassToArgon2.GenerateSalt();
             string novaSenha = PassToArgon2.HashPassword(candidato.senha, salt);
-
+ 
             return new Usuario
             {
                 Nome = candidato.Nome,

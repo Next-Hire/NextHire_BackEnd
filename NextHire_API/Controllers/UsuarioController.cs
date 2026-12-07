@@ -81,6 +81,25 @@ namespace NextHireAPI.Controllers
                 return NotFound(ex.Message);
             }
         }
+        
+        /// <summary>Lista todos os candidatos cadastrados.</summary>
+        /// <returns>Lista completa de candidatos.</returns>
+        [HttpGet("candidatos/resumido")]
+        [Authorize(Roles = "AnalistaRh,Adm, Gestor")]
+        [SwaggerOperation(Summary = "Lista todos os candidatos", Description = "Retorna todos os candidatos cadastrados no sistema. Requer perfil de Analista de RH ou Adm.")]
+        [SwaggerResponse(200, "Candidatos listados com sucesso.", typeof(List<ListarCandidatoDto>))]
+        [SwaggerResponse(404, "Nenhum candidato cadastrado.")]
+        public async Task<IActionResult> ListarCandidatosResumo()
+        {
+            try
+            {
+                return Ok(await _service.ListarCandidatoResumido());
+            }
+            catch (DomainException ex)
+            {
+                return NotFound(ex.Message);
+            }
+        }
 
         /// <summary>Busca um funcionário específico pelo ID.</summary>
         /// <param name="funcionarioId">ID do funcionário desejado.</param>
@@ -205,6 +224,32 @@ namespace NextHireAPI.Controllers
             try
             {
                 await _service.AtualizarUsuarioGeral(usuarioId, usuarioAtualizado);
+
+                return NoContent();
+            }
+            catch (DomainException ex)
+            {
+                return BadRequest(ex.Message);
+            }
+        }
+        
+        /// <summary>Atualiza os dados gerais de um usuário (candidato ou funcionário).</summary>
+        /// <param name="usuarioId">ID do usuário a ser atualizado.</param>
+        /// <param name="usuarioAtualizado">Novos dados do usuário.</param>
+        /// <returns>Resposta vazia com status 204.</returns>
+        [HttpPatch("nulo/{usuarioId}")]
+        [Authorize(Policy = "SomenteProprioUsuario")]
+        [SwaggerOperation(Summary = "Atualiza os dados gerais de um usuário", Description = "Atualiza os dados gerais (candidato ou funcionário) do usuário informado. Somente o próprio usuário autenticado (ID do token igual ao da rota) pode executar a alteração.")]
+        [SwaggerResponse(204, "Usuário atualizado com sucesso.")]
+        [SwaggerResponse(403, "Usuário autenticado não corresponde ao usuário da rota.")]
+        [SwaggerResponse(400, "Dados inválidos, usuário inexistente ou nenhuma alteração detectada.")]
+        public async Task<IActionResult> AtualizarUsuarioNulo(
+            int usuarioId,
+            [FromBody] AtualizarUsuarioDto usuarioAtualizado)
+        {
+            try
+            {
+                await _service.AtualizarCandidato(usuarioId, usuarioAtualizado);
 
                 return NoContent();
             }

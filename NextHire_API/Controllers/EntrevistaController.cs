@@ -67,6 +67,7 @@ namespace NextHire_API.Controllers
         /// <response code="200">Retorna as entrevistas filtradas pelo status.</response>
         /// <response code="404">Nenhuma entrevista encontrada para o status informado.</response>
         [HttpGet("status")]
+        [AllowAnonymous]
         public async Task<ActionResult<List<LerEntrevistaDTO>>> ListarPorStatus(bool status)
         {
             try

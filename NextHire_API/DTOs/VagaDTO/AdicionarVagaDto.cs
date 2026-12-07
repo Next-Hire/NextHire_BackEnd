@@ -34,5 +34,7 @@ namespace NextHire_API.DTOs.VagaDTO
         public string Cargo { get; set; }
 
         public string LocalEndereco { get; set; } = null!;
+
+        public List<int> GestoresIds { get; set; } = new();
     }
 }

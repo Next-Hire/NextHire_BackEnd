@@ -96,6 +96,14 @@ public class NextAgentService
         - Generate EXACTLY 5 NEW questions. At least 1 dissertativa; the others unica_escolha (exactly 5 alternatives, 1 correct) or multipla_escolha (5 alternatives, 1-4 correct) or verdadeiro_falso (2 alternatives).
         - Every question object MUST include texto_questao with the complete question statement (never empty and never only inside alternatives).
         - Base the questions on the job title, cargo/occupation, technical_skills and responsibilities; do not rely only on the description.
+        - Verdadeiro/falso: texto_questao MUST be a single declarative assertion (ending in "." or "!")
+          testing a non-obvious fact or common misconception; NEVER ask to explain/describe/justify and
+          NEVER start with "Verdade ou falso:". Alternatives MUST be exactly "Verdadeiro" and "Falso".
+        - Example (true): texto_questao = "No Scrum, a Sprint Review acontece ao final da Sprint para inspecionar o incremento."
+        - Example (false): texto_questao = "Em uma API REST, o método HTTP PUT é definido como não idempotente."
+        - NEVER write "Verdadeiro ou falso:" (or similar) inside texto_questao; the statement itself is the question.
+        - unica_escolha and multipla_escolha: texto_questao MUST be a direct question ending with "?".
+        - Write correct spelling and grammar in the language of the job; no meta-instructions inside questions.
         - Compare with questoes_existentes and do NOT repeat scenario, question text or competency.
         - All text in the language of the job ("language" field). Difficulty must fit experience_level.
         - No ids, no extra fields.
@@ -123,19 +131,60 @@ public class NextAgentService
     public NextAgentService(HttpClient http)
         => _http = http;
 
-    /// <summary>Operação generate_question: 10 questões (10 por slot fixo).</summary>
+    /// <summary>
+    /// Operação generate_question: 10 questões geradas em 2 lotes de 5.
+    /// Lotes menores reduzem repetições e melhoram a taxa de validação do modelo local;
+    /// o segundo lote recebe o primeiro como contexto para não repetir questões.
+    /// </summary>
     public async Task<List<QuestaoAgenteDto>> GerarQuestoes(object payloadVaga)
     {
-        var payload = JsonSerializer.Serialize(new
-        {
-            operacao = "generate_question",
-            quantidade = 10,
-            vaga = payloadVaga
-        });
+        var todas = new List<QuestaoAgenteDto>();
+        var systemPrompt = CarregarPromptConfig(
+            "system-prompt-generate-more-questions.md", PromptGerarMaisQuestoes);
 
-        return await ChamarAgenteAsync(
-            CarregarPromptConfig("system-prompt-generate-question.md", PromptGerarQuestao),
-            payload, quantidadeEsperada: 10);
+        for (int lote = 1; lote <= 2; lote++)
+        {
+            var existentes = todas
+                .Select(q => (object)new
+                {
+                    texto_questao = q.texto_questao,
+                    classificacao_questao = q.classificacao_questao,
+                    tipo_questao = q.tipo_questao
+                })
+                .ToList();
+
+            var payload = JsonSerializer.Serialize(new
+            {
+                operacao = "generate_more_question",
+                quantidade = 5,
+                vaga = payloadVaga,
+                questoes_existentes = existentes
+            });
+
+            var loteQuestoes = await ChamarComValidacaoAsync(
+                systemPrompt,
+                payload,
+                CriarResponseFormatQuestoes(5),
+                conteudo =>
+                {
+                    var questoes = ExtrairQuestoes(conteudo);
+                    ValidarQuestoes(questoes, 5);
+
+                    var textosAnteriores = todas
+                        .Select(q => q.texto_questao.Trim())
+                        .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+                    if (questoes.Any(q => textosAnteriores.Contains(q.texto_questao.Trim())))
+                        throw new Exception("Questão repetida em relação ao lote anterior; gere questões diferentes.");
+
+                    return questoes;
+                },
+                descricaoRetorno: "questões válidas");
+
+            todas.AddRange(loteQuestoes);
+        }
+
+        return todas;
     }
 
     /// <summary>Operação generate_more_question: 5 questões novas sem repetir as existentes.</summary>
@@ -337,24 +386,41 @@ public class NextAgentService
         Func<string?, T> interpretar,
         string descricaoRetorno)
     {
-        var corpo = new Dictionary<string, object?>
-        {
-            ["model"] = Modelo,
-            ["messages"] = new object[]
-            {
-                new { role = "system", content = systemPrompt },
-                new { role = "user", content = userPayload }
-            },
-            ["temperature"] = 0.2,
-            ["max_tokens"] = 8192,
-            ["stream"] = false,
-            ["response_format"] = responseFormat
-        };
-
         Exception? ultimoErro = null;
+        string? conteudoAnterior = null;
 
         for (int tentativa = 1; tentativa <= MaxTentativas; tentativa++)
         {
+            var mensagens = new List<object>
+            {
+                new { role = "system", content = systemPrompt },
+                new { role = "user", content = userPayload }
+            };
+
+            if (tentativa > 1 && ultimoErro is not null)
+            {
+                if (!string.IsNullOrWhiteSpace(conteudoAnterior))
+                    mensagens.Add(new { role = "assistant", content = conteudoAnterior });
+
+                mensagens.Add(new
+                {
+                    role = "user",
+                    content = $"A resposta anterior foi rejeitada na validação: {ultimoErro.Message} " +
+                              "Corrija exatamente esse problema, siga o schema e as regras do system prompt " +
+                              "e responda somente com o JSON."
+                });
+            }
+
+            var corpo = new Dictionary<string, object?>
+            {
+                ["model"] = Modelo,
+                ["messages"] = mensagens,
+                ["temperature"] = 0.2,
+                ["max_tokens"] = 8192,
+                ["stream"] = false,
+                ["response_format"] = responseFormat
+            };
+
             try
             {
                 var resposta = await _http.PostAsJsonAsync("/v1/chat/completions", corpo);
@@ -367,6 +433,7 @@ public class NextAgentService
                     .GetProperty("content")
                     .GetString();
 
+                conteudoAnterior = conteudo;
                 Console.WriteLine($"[NextAgent] Resposta bruta: {(conteudo?.Length > 4000 ? conteudo[..4000] : conteudo)}");
                 return interpretar(conteudo);
             }
@@ -447,6 +514,28 @@ public class NextAgentService
     /// 4. regras de gabarito (1 correta em unica/vf; 1 a 4 em multipla);
     /// 5. sem textos duplicados no lote.
     /// </summary>
+    /// <summary>
+    /// O modelo insiste em prefixar V/F com "Verdadeiro ou falso:"; removemos o prefixo
+    /// para manter o enunciado como afirmação declarativa (sem perder conteúdo).
+    /// </summary>
+    private static string RemoverPrefixoVerdadeiroFalso(string? texto)
+    {
+        var normalizado = (texto ?? string.Empty).Trim();
+        var prefixos = new[]
+        {
+            "verdadeiro ou falso:", "verdade ou falso:",
+            "verdadeiro/falso:", "verdade/falso:", "v/f:"
+        };
+
+        foreach (var prefixo in prefixos)
+        {
+            if (normalizado.StartsWith(prefixo, StringComparison.OrdinalIgnoreCase))
+                return normalizado[prefixo.Length..].Trim();
+        }
+
+        return normalizado;
+    }
+
     private static void ValidarQuestoes(List<QuestaoAgenteDto> questoes, int quantidadeEsperada)
     {
         if (questoes.Count != quantidadeEsperada)
@@ -467,6 +556,38 @@ public class NextAgentService
                 throw new Exception($"Dificuldade inválida: {questao.dificuldade}.");
 
             var totalCorretas = questao.alternativas.Count(a => a.alternativa_correta == true);
+            var textoNormalizado = RemoverPrefixoVerdadeiroFalso(questao.texto_questao);
+            questao.texto_questao = textoNormalizado;
+            // dissertativa com alternativas vazias (ex.: [{}]) é um ruído comum do modelo;
+            // limpamos em vez de rejeitar o lote inteiro.
+            if (tipo == TipoQuestaoEnum.Dissertativa
+                && questao.alternativas.All(a => string.IsNullOrWhiteSpace(a.texto_alternativa)))
+            {
+                questao.alternativas.Clear();
+            }
+
+            var alternativasTexto = questao.alternativas
+                .Select(a => a.texto_alternativa?.Trim() ?? string.Empty)
+                .ToList();
+
+            if (alternativasTexto.Any(string.IsNullOrWhiteSpace))
+                throw new Exception("Alternativa sem texto retornada pelo agente.");
+
+            if (alternativasTexto.Count != alternativasTexto.Distinct(StringComparer.OrdinalIgnoreCase).Count())
+                throw new Exception("Questão com alternativas duplicadas.");
+
+            // O modelo às vezes rotula V/F como unica_escolha; corrigimos pelo formato.
+            if (tipo == TipoQuestaoEnum.UnicaEscolha
+                && alternativasTexto.Count == 2
+                && alternativasTexto
+                    .Select(t => t.ToLowerInvariant())
+                    .ToHashSet(StringComparer.OrdinalIgnoreCase)
+                    .SetEquals(new[] { "verdadeiro", "falso" })
+                && totalCorretas == 1)
+            {
+                tipo = TipoQuestaoEnum.VerdadeiroFalso;
+                questao.tipo_questao = "verdadeiro_falso";
+            }
 
             switch (tipo)
             {
@@ -483,6 +604,36 @@ public class NextAgentService
                 case TipoQuestaoEnum.VerdadeiroFalso:
                     if (questao.alternativas.Count != 2 || totalCorretas != 1)
                         throw new Exception("verdadeiro_falso exige 2 alternativas com exatamente 1 correta.");
+
+                    var textoLower = textoNormalizado.ToLowerInvariant();
+                    var proibidosVf = new[]
+                    {
+                        "explique", "descreva", "justifique", "comente",
+                        "cite", "detalhe", "informe", "verdade ou falso", "verdadeiro ou falso"
+                    };
+
+                    if (textoNormalizado.Contains('?') || proibidosVf.Any(p => textoLower.Contains(p)))
+                        throw new Exception("verdadeiro_falso deve ser uma afirmação declarativa, sem pedir explicação ou justificativa.");
+
+                    var respostasVf = alternativasTexto
+                        .Select(t => t.ToLowerInvariant())
+                        .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+                    if (respostasVf.SetEquals(new[] { "verdade", "falso" }))
+                    {
+                        foreach (var alternativa in questao.alternativas)
+                        {
+                            alternativa.texto_alternativa = alternativa.texto_alternativa
+                                .Trim()
+                                .Equals("verdade", StringComparison.OrdinalIgnoreCase)
+                                    ? "Verdadeiro"
+                                    : "Falso";
+                        }
+                    }
+                    else if (!respostasVf.SetEquals(new[] { "verdadeiro", "falso" }))
+                    {
+                        throw new Exception("verdadeiro_falso exige alternativas exatamente 'Verdadeiro' e 'Falso'.");
+                    }
                     break;
 
                 case TipoQuestaoEnum.Dissertativa:

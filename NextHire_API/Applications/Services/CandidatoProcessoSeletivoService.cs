@@ -26,6 +26,40 @@ public class CandidatoProcessoSeletivoService
         _notifications = notifications;
     }
     
+    
+    public async Task<PainelProcessoSeletivoDTO> ObterPainelCandidatos(
+        int processoSeletivoId,
+        string? busca = null)
+    {
+        if (processoSeletivoId <= 0)
+            throw new DomainException("O ID do processo seletivo deve ser maior que zero.");
+
+        var processo = await _processoSeletivoRepository.BuscarProcessoSeletivoPorId(processoSeletivoId)
+                       ?? throw new DomainException("Processo seletivo não encontrado.");
+
+        var totalCandidatos = await _rep.ContarCandidatosDoProcesso(processoSeletivoId);
+        var relacoes = await _rep.ListarCandidatosPainel(processoSeletivoId, processo.VagaId, busca);
+
+        return CandidatoProcessoSeletivoToDTO.LerPainel(processo, relacoes, totalCandidatos);
+    }
+    
+    public async Task<PainelProcessoSeletivoDTO2> ObterPainelCandidatosV2(
+        int processoSeletivoId,
+        string? busca = null)
+    {
+        if (processoSeletivoId <= 0)
+            throw new DomainException("O ID do processo seletivo deve ser maior que zero.");
+
+        var processo = await _processoSeletivoRepository.BuscarProcessoSeletivoPorId(processoSeletivoId)
+                       ?? throw new DomainException("Processo seletivo não encontrado.");
+
+        var totalCandidatos = await _rep.ContarCandidatosDoProcesso(processoSeletivoId);
+        // Troque ListarCandidatosPainel por ListarCandidatosPainel2:
+        var relacoes = await _rep.ListarCandidatosPainel2(processoSeletivoId, processo.VagaId, busca);
+
+        return CandidatoProcessoSeletivoToDTOV2.LerPainel(processo, relacoes, totalCandidatos);
+    }
+    
     public async Task<List<LerCandidatoProcessoDTO>> Listar()
     {
         List<CandidatoProcessoSeletivo> lista = await _rep.Listar();

@@ -54,22 +54,22 @@ public class AvaliacaoAgenteService
 
         var respostas = await ObterRespostas(candidatoId, vagaId);
 
-        var payload = new
+        var payload = new AvaliacaoCandidaturaPayloadDto
         {
-            vaga = new
+            Vaga = new AvaliacaoVagaPayloadDto
             {
-                title = vaga.Titulo,
-                language = DeserializarIdiomas(vaga.IdiomasDesejados).FirstOrDefault() ?? "pt-BR",
-                experience_level = DerivarNivelExperiencia(vaga.TempoExperienciaDesejado),
-                technical_skills = vaga.HabilidadeVaga?.Select(v => v.Habilidade.Nome).ToList() ?? new List<string>()
+                Title = vaga.Titulo,
+                Language = DeserializarIdiomas(vaga.IdiomasDesejados).FirstOrDefault() ?? "pt-BR",
+                ExperienceLevel = DerivarNivelExperiencia(vaga.TempoExperienciaDesejado),
+                TechnicalSkills = vaga.HabilidadeVaga?.Select(v => v.Habilidade.Nome).ToList() ?? new List<string>()
             },
-            candidato = new
+            Candidato = new AvaliacaoCandidatoPayloadDto
             {
-                nome = candidatura.Curriculo.Candidato.Nome,
-                email = candidatura.Curriculo.Candidato.Email
+                Nome = candidatura.Curriculo.Candidato.Nome,
+                Email = candidatura.Curriculo.Candidato.Email
             },
-            respostas = respostas.Select(MontarRespostaPayload).ToList(),
-            curriculo = NormalizarCurriculo(candidatura.Curriculo.CurriculoConvertido)
+            Respostas = respostas.Select(MontarRespostaPayload).ToList(),
+            Curriculo = NormalizarCurriculo(candidatura.Curriculo.CurriculoConvertido)
         };
 
         var avaliacao = await _agente.AvaliarCandidatura(payload);
@@ -84,7 +84,7 @@ public class AvaliacaoAgenteService
         {
             VagaId = vagaId,
             CandidatoId = candidatoId,
-            NotaGeral = avaliacao.nota_geral,
+            NotaGeral = Math.Clamp(avaliacao.nota_geral, 0, 100),
             ComentarioRespostas = avaliacao.comentario_respostas.Trim(),
             ComentarioCurriculo = avaliacao.comentario_curriculo.Trim()
         });
@@ -159,20 +159,20 @@ public class AvaliacaoAgenteService
         }
     }
 
-    private static Dictionary<string, object?> MontarRespostaPayload(VerificarQuestaoDto resposta)
+    private static AvaliacaoRespostaPayloadDto MontarRespostaPayload(VerificarQuestaoDto resposta)
     {
         var tipo = Enum.TryParse<TipoQuestaoEnum>(resposta.tipoQuestao, out var tipoEnum)
             ? NextAgentService.ConverterTipoQuestaoParaString(tipoEnum)
             : resposta.tipoQuestao;
 
-        return new Dictionary<string, object?>
+        return new AvaliacaoRespostaPayloadDto
         {
-            ["questao_id"] = resposta.questaoId,
-            ["tipo_questao"] = tipo,
-            ["status"] = resposta.acertou.HasValue
+            QuestaoId = resposta.questaoId,
+            TipoQuestao = tipo,
+            Status = resposta.acertou.HasValue
                 ? (resposta.acertou.Value ? "acertou" : "errou")
                 : null,
-            ["resposta"] = resposta.acertou.HasValue
+            Resposta = resposta.acertou.HasValue
                 ? null
                 : string.Join(" ", resposta.respostasCandidato)
         };

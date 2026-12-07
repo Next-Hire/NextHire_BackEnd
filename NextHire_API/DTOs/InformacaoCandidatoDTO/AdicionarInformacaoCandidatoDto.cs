@@ -14,5 +14,6 @@ namespace NextHire_API.DTOs.InformacaoCandidatoDTO
         public JsonElement? Contato { get; set; }
         public string? Endereco { get; set; }
         public SituacaoProfissionalEnum SituacaoProfissional { get; set; }
+        public List<string>? Habilidade { get; set; }
     }
 }

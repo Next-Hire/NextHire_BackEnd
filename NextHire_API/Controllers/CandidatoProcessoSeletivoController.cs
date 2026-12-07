@@ -16,6 +16,44 @@ namespace NextHire_API.Controllers
         private readonly CandidatoProcessoSeletivoService _service;
         public CandidatoProcessoSeletivoController(CandidatoProcessoSeletivoService service) => _service = service;
 
+        
+        
+        [HttpGet("processo/{processoSeletivoId:int}/painel")]
+        public async Task<ActionResult<PainelProcessoSeletivoDTO>> ObterPainelCandidatos(
+            int processoSeletivoId,
+            [FromQuery] string? busca = null)
+        {
+            try
+            {
+                var painel = await _service.ObterPainelCandidatos(processoSeletivoId, busca);
+                return Ok(painel);
+            }
+            catch (DomainException ex)
+            {
+                return BadRequest(new { mensagem = ex.Message });
+            }
+        }
+        
+        
+        [HttpGet("processoV2/{processoSeletivoId:int}/painel")]
+        public async Task<ActionResult<PainelProcessoSeletivoDTO2>> ObterPainelCandidatosV2(
+            int processoSeletivoId,
+            [FromQuery] string? busca = null)
+        {
+            try
+            {
+                var painel = await _service.ObterPainelCandidatosV2(processoSeletivoId, busca);
+                return Ok(painel);
+            }
+            catch (DomainException ex)
+            {
+                return BadRequest(new { mensagem = ex.Message });
+            }
+        }
+        
+        
+        
+        
         /// <summary>Lista todos os vínculos entre candidatos e processos seletivos cadastrados.</summary>
         /// <returns>Lista completa de candidatos vinculados a processos seletivos.</returns>
         [HttpGet]

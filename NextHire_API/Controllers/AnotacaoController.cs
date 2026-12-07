@@ -65,7 +65,7 @@ namespace NextHire_API.Controllers
         /// <param name="anotacaoDto">Dados da anotação a ser criada.</param>
         /// <returns>Dados da anotação criada.</returns>
         [HttpPost]
-        [Authorize(Roles = "Candidato,Adm")]
+        [Authorize(Roles = "Candidato,Adm, Gestor")]
         [SwaggerOperation(Summary = "Cadastra uma nova anotação", Description = "Cria uma anotação privada do candidato e retorna os dados da anotação criada. Requer perfil de Candidato ou Adm.")]
         [SwaggerResponse(200, "Anotação cadastrada com sucesso.", typeof(ListarAnotacaoDto))]
         [SwaggerResponse(400, "Dados inválidos ou erro ao cadastrar a anotação.")]

@@ -31,5 +31,6 @@ namespace NextHireAPI.Interfaces
         public Task AtualizarSenha(int usuarioid, string senha);
 
         public Task RemoverUsuario(Usuario usuario);
+        // public Task<List<Usuario>> ListarCandidatosResumo();
     }
 }

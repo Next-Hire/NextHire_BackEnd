@@ -113,8 +113,12 @@ namespace NextHire_API.Repository
 
         public async Task Atualizar(int vagaId, Vaga vaga)
         {
-            var vagaExistente = await _context.Vaga.FindAsync(vagaId)
+            var vagaExistente = await _context.Vaga
+                .Include(v => v.HabilidadeVaga)
+                .FirstOrDefaultAsync(v => v.VagaId == vagaId)
                 ?? throw new DomainException("Vaga não encontrada.");
+
+            bool habilidadesAlteradas = false;
 
             vagaExistente.AnalistaRh = vaga.AnalistaRh;
             vagaExistente.SetorId = vaga.SetorId;
@@ -134,7 +138,43 @@ namespace NextHire_API.Repository
             if (!string.IsNullOrWhiteSpace(vaga.LocalEndereco))
                 vagaExistente.LocalEndereco = vaga.LocalEndereco;
 
-            if (!_context.Entry(vagaExistente).Properties.Any(p => p.IsModified))
+            //? substitui os vínculos de habilidade enviados pelo formulário (lista vazia limpa tudo)
+            if (vaga.HabilidadeVaga is not null)
+            {
+                var atuais = vagaExistente.HabilidadeVaga.ToDictionary(h => h.HabilidadeId, h => h.NivelHabilidade);
+                var novos = vaga.HabilidadeVaga
+                    .GroupBy(h => h.HabilidadeId)
+                    .ToDictionary(grupo => grupo.Key, grupo => grupo.First().NivelHabilidade);
+
+                foreach (HabilidadeVaga atual in vagaExistente.HabilidadeVaga.ToList())
+                {
+                    if (!novos.TryGetValue(atual.HabilidadeId, out int nivel))
+                    {
+                        _context.HabilidadeVaga.Remove(atual);
+                        habilidadesAlteradas = true;
+                        continue;
+                    }
+
+                    if (atual.NivelHabilidade != nivel)
+                    {
+                        atual.NivelHabilidade = nivel;
+                        habilidadesAlteradas = true;
+                    }
+                }
+
+                foreach (var novo in novos.Where(item => !atuais.ContainsKey(item.Key)))
+                {
+                    vagaExistente.HabilidadeVaga.Add(new HabilidadeVaga
+                    {
+                        VagaId = vagaId,
+                        HabilidadeId = novo.Key,
+                        NivelHabilidade = novo.Value
+                    });
+                    habilidadesAlteradas = true;
+                }
+            }
+
+            if (!habilidadesAlteradas && !_context.Entry(vagaExistente).Properties.Any(p => p.IsModified))
                 throw new DomainException("Nenhuma alteração foi feita na vaga.");
 
             await _context.SaveChangesAsync();

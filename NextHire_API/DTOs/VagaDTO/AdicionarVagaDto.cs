@@ -34,5 +34,14 @@ namespace NextHire_API.DTOs.VagaDTO
         public string Cargo { get; set; }
 
         public string LocalEndereco { get; set; } = null!;
+
+        public List<HabilidadeVagaFormularioDto> Habilidades { get; set; } = new();
+    }
+
+    public class HabilidadeVagaFormularioDto
+    {
+        public string Codigo { get; set; } = string.Empty;
+
+        public int Nivel { get; set; }
     }
 }

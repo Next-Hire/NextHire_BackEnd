@@ -5,6 +5,8 @@ using NextHire_API.Applications.Convertions;
 using NextHire_API.Applications.Email;
 using NextHire_API.Applications.Pdf;
 using NextHire_API.Domains;
+using NextHire_API.Applications.Services;
+using NextHire_API.DTOs.HabilidadeDto;
 using NextHire_API.DTOs.VagaDTO;
 using NextHire_API.Exceptions;
 using NextHire_API.Interfaces;
@@ -15,11 +17,19 @@ namespace NextHireAPI.Applications.Services
     {
         private readonly IVagaRepository _repository;
         private readonly IEmailService _email;
+        private readonly IHabilidadesRepository _habilidadesRepository;
+        private readonly HabilidadesService _habilidadesService;
 
-        public VagaService(IVagaRepository repository, IEmailService email)
+        public VagaService(
+            IVagaRepository repository,
+            IEmailService email,
+            IHabilidadesRepository habilidadesRepository,
+            HabilidadesService habilidadesService)
         {
             _repository = repository;
             _email = email;
+            _habilidadesRepository = habilidadesRepository;
+            _habilidadesService = habilidadesService;
         }
 
         public async Task<List<ListarVagaDto>> Listar()
@@ -181,6 +191,51 @@ namespace NextHireAPI.Applications.Services
             return enviados;
         }
 
+        /// <summary>
+        /// Converte os códigos/níveis enviados pelo formulário em vínculos de habilidade da vaga,
+        /// importando do RBOSF as habilidades que ainda não existem no catálogo local.
+        /// </summary>
+        private async Task<List<HabilidadeVaga>> MontarHabilidadesAsync(List<HabilidadeVagaFormularioDto>? habilidades)
+        {
+            List<HabilidadeVagaFormularioDto> itens = (habilidades ?? new List<HabilidadeVagaFormularioDto>())
+                .Where(item => !string.IsNullOrWhiteSpace(item.Codigo))
+                .GroupBy(item => item.Codigo.Trim().ToUpperInvariant())
+                .Select(grupo => grupo.First())
+                .ToList();
+
+            if (itens.Count == 0)
+                return new List<HabilidadeVaga>();
+
+            ResultadoImportacaoRbosfDto importacao = await _habilidadesService.ImportarDoRbosf(
+                new ImportarHabilidadesRbosfDto
+                {
+                    Codigos = itens.Select(item => item.Codigo.Trim().ToUpperInvariant()).ToList()
+                });
+
+            if (importacao.NaoEncontrados.Count > 0)
+                throw new DomainException(
+                    $"Habilidades não encontradas no RBOSF: {string.Join(", ", importacao.NaoEncontrados)}.");
+
+            List<HabilidadeVaga> vinculos = new();
+
+            foreach (HabilidadeVagaFormularioDto item in itens)
+            {
+                string codigo = item.Codigo.Trim().ToUpperInvariant();
+                Habilidade? habilidade = _habilidadesRepository.BuscarPorCodigo(codigo);
+
+                if (habilidade is null)
+                    continue;
+
+                vinculos.Add(new HabilidadeVaga
+                {
+                    HabilidadeId = habilidade.HabilidadeId,
+                    NivelHabilidade = Math.Clamp(item.Nivel <= 0 ? 1 : item.Nivel, 1, 7)
+                });
+            }
+
+            return vinculos;
+        }
+
         private static string Slug(string texto)
         {
             string normalizado = texto.Normalize(NormalizationForm.FormD);
@@ -227,6 +282,9 @@ namespace NextHireAPI.Applications.Services
 
             Vaga entidade = VagaToDTO.AdicionarVagaDtoToDomain(vaga);
 
+            //? resolve as competências no catálogo local (importando do RBOSF quando necessário)
+            entidade.HabilidadeVaga = await MontarHabilidadesAsync(vaga.Habilidades);
+
             //? vincula os gestores do setor à vaga, para que recebam a notificação por e-mail
             List<Usuario> gestores = await _repository.ListarGestoresPorSetor(entidade.SetorId);
             foreach (Usuario gestor in gestores)
@@ -258,7 +316,10 @@ namespace NextHireAPI.Applications.Services
             VagaToDTO.ConverterNivelPrioridade(vaga.NivelPrioridade);
             VagaToDTO.ConverterTipoVaga(vaga.TipoVaga);
 
-            await _repository.Atualizar(vagaId, VagaToDTO.AtualizarVagaDtoToDomain(vaga));
+            Vaga entidade = VagaToDTO.AtualizarVagaDtoToDomain(vaga);
+            entidade.HabilidadeVaga = await MontarHabilidadesAsync(vaga.Habilidades);
+
+            await _repository.Atualizar(vagaId, entidade);
         }
 
         public async Task Remover(int vagaId)

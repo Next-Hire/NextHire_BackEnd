@@ -72,6 +72,8 @@ public class NextAgentService
         {"questoes":[{"texto_questao":"...","classificacao_questao":"...","tipo_questao":"...","dificuldade":"...","alternativas":[{"texto_alternativa":"...","alternativa_correta":true}]}]}
 
         Hard rules:
+        - Every question object MUST include texto_questao with the complete question statement (never empty and never only inside alternatives).
+        - Base the questions on the job title, cargo/occupation, technical_skills and responsibilities; do not rely only on the description.
         - unica_escolha and multipla_escolha: EXACTLY 5 alternatives — count them (5 objects in "alternativas"). unica_escolha: exactly 1 alternativa_correta=true. multipla_escolha: 1 to 4 true.
         - verdadeiro_falso: exactly 2 alternatives: "Verdadeiro" and "Falso", exactly 1 true.
         - dissertativa: "alternativas": [] (empty array).
@@ -92,6 +94,8 @@ public class NextAgentService
         - Reply with ONE JSON object and nothing else, same schema as {"questoes":[...]}.
         - The first characters of your reply must be {"questoes": . No prose, no markdown.
         - Generate EXACTLY 5 NEW questions. At least 1 dissertativa; the others unica_escolha (exactly 5 alternatives, 1 correct) or multipla_escolha (5 alternatives, 1-4 correct) or verdadeiro_falso (2 alternatives).
+        - Every question object MUST include texto_questao with the complete question statement (never empty and never only inside alternatives).
+        - Base the questions on the job title, cargo/occupation, technical_skills and responsibilities; do not rely only on the description.
         - Compare with questoes_existentes and do NOT repeat scenario, question text or competency.
         - All text in the language of the job ("language" field). Difficulty must fit experience_level.
         - No ids, no extra fields.
@@ -235,43 +239,60 @@ public class NextAgentService
             {
                 name = "questoes_vaga",
                 strict = true,
-                schema = new
+                schema = new Dictionary<string, object>
                 {
-                    type = "object",
-                    properties = new Dictionary<string, object>
+                    ["type"] = "object",
+                    ["properties"] = new Dictionary<string, object>
                     {
                         ["questoes"] = new Dictionary<string, object>
                         {
                             ["type"] = "array",
+                            ["minItems"] = quantidadeEsperada,
+                            ["maxItems"] = quantidadeEsperada,
                             ["items"] = new Dictionary<string, object>
                             {
                                 ["type"] = "object",
+                                ["additionalProperties"] = false,
                                 ["properties"] = new Dictionary<string, object>
                                 {
                                     ["texto_questao"] = new Dictionary<string, object> { ["type"] = "string" },
-                                    ["classificacao_questao"] = new Dictionary<string, object> { ["type"] = "string" },
-                                    ["tipo_questao"] = new Dictionary<string, object> { ["type"] = "string" },
-                                    ["dificuldade"] = new Dictionary<string, object> { ["type"] = "string" },
+                                    ["classificacao_questao"] = new Dictionary<string, object>
+                                    {
+                                        ["type"] = "string",
+                                        ["enum"] = new[] { "comportamental", "tecnica", "situacional" }
+                                    },
+                                    ["tipo_questao"] = new Dictionary<string, object>
+                                    {
+                                        ["type"] = "string",
+                                        ["enum"] = new[] { "verdadeiro_falso", "unica_escolha", "multipla_escolha", "dissertativa" }
+                                    },
+                                    ["dificuldade"] = new Dictionary<string, object>
+                                    {
+                                        ["type"] = "string",
+                                        ["enum"] = new[] { "facil", "media", "dificil" }
+                                    },
                                     ["alternativas"] = new Dictionary<string, object>
                                     {
                                         ["type"] = "array",
                                         ["items"] = new Dictionary<string, object>
                                         {
                                             ["type"] = "object",
+                                            ["additionalProperties"] = false,
                                             ["properties"] = new Dictionary<string, object>
                                             {
                                                 ["texto_alternativa"] = new Dictionary<string, object> { ["type"] = "string" },
                                                 ["alternativa_correta"] = new Dictionary<string, object> { ["type"] = "boolean" }
-                                            }
+                                            },
+                                            ["required"] = new[] { "texto_alternativa", "alternativa_correta" }
                                         }
                                     }
-                                }
-                            },
-                            ["minItems"] = quantidadeEsperada,
-                            ["maxItems"] = quantidadeEsperada
+                                },
+                                ["required"] = new[] { "texto_questao", "classificacao_questao", "tipo_questao", "dificuldade", "alternativas" }
+                            }
                         }
                     },
-                    required = new[] { "questoes" }
+                    ["required"] = new[] { "questoes" },
+                    ["additionalProperties"] = false
                 }
             }
         };
@@ -346,6 +367,7 @@ public class NextAgentService
                     .GetProperty("content")
                     .GetString();
 
+                Console.WriteLine($"[NextAgent] Resposta bruta: {(conteudo?.Length > 4000 ? conteudo[..4000] : conteudo)}");
                 return interpretar(conteudo);
             }
             catch (Exception ex)

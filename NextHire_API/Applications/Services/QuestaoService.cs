@@ -472,6 +472,7 @@ public class QuestaoService
         return new
         {
             title = vaga.Titulo,
+            cargo = vaga.Cargo,
             description = vaga.Descricao,
             area = vaga.Setor?.AreaOcupacao?.Nome,
             experience_level = DerivarNivelExperiencia(vaga.TempoExperienciaDesejado),

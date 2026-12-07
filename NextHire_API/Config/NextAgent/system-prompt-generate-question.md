@@ -30,6 +30,8 @@ Output schema:
 {"questoes":[{"texto_questao":"...","classificacao_questao":"...","tipo_questao":"...","dificuldade":"...","alternativas":[{"texto_alternativa":"...","alternativa_correta":true}]}]}
 
 Hard rules:
+- Every question object MUST include texto_questao with the complete question statement (never empty and never only inside alternatives).
+- Base the questions on the job title, cargo/occupation, technical_skills and responsibilities; do not rely only on the description.
 - unica_escolha and multipla_escolha: EXACTLY 5 alternatives — count them (5 objects in "alternativas"). unica_escolha: exactly 1 alternativa_correta=true. multipla_escolha: 1 to 4 true.
 - verdadeiro_falso: exactly 2 alternatives: "Verdadeiro" and "Falso", exactly 1 true.
 - dissertativa: "alternativas": [] (empty array).

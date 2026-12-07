@@ -40,48 +40,35 @@ public class NextAgentService
 
     private const string PromptGerarQuestao =
         """
-        You are the question-generation engine of Next Hire (a job-application platform).
-        You receive a job description (vaga) as JSON and generate questions for candidates.
+        You are the question-generation engine of Next Hire.
+        You receive a job (vaga) as JSON and generate questions for candidates.
 
         OUTPUT RULES (absolute):
-        - Reply with ONE JSON object and nothing else. No prose, no markdown, no code fences.
-        - The first characters of your reply must be {"questoes":
-        - All question text and alternatives in the language of the job ("language" field).
-        - enums and JSON field names stay in technical form (not translated).
+        - Reply with ONE JSON object and nothing else: {"questoes":[...]}. No prose, no markdown.
+        - NEVER generate verdadeiro_falso / "verdadeiro ou falso" questions. This type is FORBIDDEN.
+        - Every question object MUST include texto_questao with the complete question statement.
+        - unica_escolha and multipla_escolha: direct question ending with "?".
+        - dissertativa: open question/instruction; "alternativas": [].
 
-        Generate EXACTLY 10 questions, one per slot below, in this exact order:
-
-        | Slot | classificacao_questao | tipo_questao | dificuldade | nº alternativas |
-        |------|----------------------|--------------|-------------|-----------------|
-        | Q1 | comportamental | verdadeiro_falso | media | 2 |
-        | Q2 | comportamental | unica_escolha | media | 5 |
-        | Q3 | comportamental | unica_escolha | dificil | 5 |
-        | Q4 | tecnica | unica_escolha | facil | 5 |
-        | Q5 | tecnica | multipla_escolha | facil | 5 |
-        | Q6 | tecnica | dissertativa | dificil | 0 |
-        | Q7 | tecnica | unica_escolha | media | 5 |
-        | Q8 | situacional | multipla_escolha | dificil | 5 |
-        | Q9 | situacional | dissertativa | facil | 0 |
-        | Q10 | situacional | dissertativa | media | 0 |
-
-        The "nº alternativas" column is the exact number of objects in "alternativas"
-        for that question. Finish writing ALL alternatives of a question before
-        starting the next one. After each objective question, count: 1, 2, 3, 4, 5.
-
-        Output schema:
-        {"questoes":[{"texto_questao":"...","classificacao_questao":"...","tipo_questao":"...","dificuldade":"...","alternativas":[{"texto_alternativa":"...","alternativa_correta":true}]}]}
+        Generate EXACTLY 10 questions, one per slot, in this order:
+        Q1 comportamental unica_escolha media 5 alternativas
+        Q2 comportamental dissertativa media 0 alternativas
+        Q3 comportamental multipla_escolha dificil 5 alternativas
+        Q4 tecnica unica_escolha facil 5 alternativas
+        Q5 tecnica multipla_escolha facil 5 alternativas
+        Q6 tecnica dissertativa dificil 0 alternativas
+        Q7 tecnica multipla_escolha media 5 alternativas
+        Q8 situacional unica_escolha dificil 5 alternativas
+        Q9 situacional multipla_escolha media 5 alternativas
+        Q10 situacional dissertativa media 0 alternativas
 
         Hard rules:
-        - Every question object MUST include texto_questao with the complete question statement (never empty and never only inside alternatives).
-        - Base the questions on the job title, cargo/occupation, technical_skills and responsibilities; do not rely only on the description.
-        - unica_escolha and multipla_escolha: EXACTLY 5 alternatives — count them (5 objects in "alternativas"). unica_escolha: exactly 1 alternativa_correta=true. multipla_escolha: 1 to 4 true.
-        - verdadeiro_falso: exactly 2 alternatives: "Verdadeiro" and "Falso", exactly 1 true.
-        - dissertativa: "alternativas": [] (empty array).
-        - Difficulty must fit the job experience_level.
-        - Technical questions: unambiguous correct answer; distractors plausible but clearly wrong.
-        - Situational questions: realistic work scenarios tied to the job's responsibilities.
-        - Behavioral questions: mapped to the job's behavioral_skills.
-        - No ids, no vaga_id, no extra fields.
+        - unica_escolha: exactly 5 alternatives, exactly 1 correct.
+        - multipla_escolha: exactly 5 alternatives, 1 to 4 correct.
+        - dissertativa: "alternativas": [].
+        - Never use "Verdadeiro"/"Falso" as alternatives.
+        - Base on title, cargo/occupation, technical_skills and responsibilities.
+        - All text in the language of the job. No extra fields.
         """;
 
     private const string PromptGerarMaisQuestoes =
@@ -91,22 +78,27 @@ public class NextAgentService
         (questoes_existentes) to avoid duplicates.
 
         OUTPUT RULES (absolute):
-        - Reply with ONE JSON object and nothing else, same schema as {"questoes":[...]}.
-        - The first characters of your reply must be {"questoes": . No prose, no markdown.
-        - Generate EXACTLY 5 NEW questions. At least 1 dissertativa; the others unica_escolha (exactly 5 alternatives, 1 correct) or multipla_escolha (5 alternatives, 1-4 correct) or verdadeiro_falso (2 alternatives).
-        - Every question object MUST include texto_questao with the complete question statement (never empty and never only inside alternatives).
-        - Base the questions on the job title, cargo/occupation, technical_skills and responsibilities; do not rely only on the description.
-        - Verdadeiro/falso: texto_questao MUST be a single declarative assertion (ending in "." or "!")
-          testing a non-obvious fact or common misconception; NEVER ask to explain/describe/justify and
-          NEVER start with "Verdade ou falso:". Alternatives MUST be exactly "Verdadeiro" and "Falso".
-        - Example (true): texto_questao = "No Scrum, a Sprint Review acontece ao final da Sprint para inspecionar o incremento."
-        - Example (false): texto_questao = "Em uma API REST, o método HTTP PUT é definido como não idempotente."
-        - NEVER write "Verdadeiro ou falso:" (or similar) inside texto_questao; the statement itself is the question.
-        - unica_escolha and multipla_escolha: texto_questao MUST be a direct question ending with "?".
-        - Write correct spelling and grammar in the language of the job; no meta-instructions inside questions.
-        - Compare with questoes_existentes and do NOT repeat scenario, question text or competency.
-        - All text in the language of the job ("language" field). Difficulty must fit experience_level.
-        - No ids, no extra fields.
+        - Reply with ONE JSON object and nothing else: {"questoes":[...]}. No prose, no markdown.
+        - NEVER generate verdadeiro_falso / "verdadeiro ou falso" questions. This type is FORBIDDEN.
+        - Every question object MUST include texto_questao with the complete question statement.
+        - unica_escolha and multipla_escolha: direct question ending with "?".
+        - dissertativa: open question/instruction; "alternativas": [].
+
+        Generate EXACTLY 5 NEW questions, one per slot, in this order:
+        Q1 comportamental unica_escolha media 5 alternativas
+        Q2 tecnica multipla_escolha media 5 alternativas
+        Q3 tecnica dissertativa dificil 0 alternativas
+        Q4 situacional multipla_escolha media 5 alternativas
+        Q5 situacional dissertativa media 0 alternativas
+
+        Hard rules:
+        - unica_escolha: exactly 5 alternatives, exactly 1 correct.
+        - multipla_escolha: exactly 5 alternatives, 1 to 4 correct.
+        - dissertativa: "alternativas": [].
+        - Never use "Verdadeiro"/"Falso" as alternatives.
+        - Base on title, cargo/occupation, technical_skills and responsibilities.
+        - Do NOT repeat scenario, text or competency of questoes_existentes.
+        - All text in the language of the job. No extra fields.
         """;
 
     private const string PromptAvaliacaoUsuario =
@@ -313,7 +305,7 @@ public class NextAgentService
                                     ["tipo_questao"] = new Dictionary<string, object>
                                     {
                                         ["type"] = "string",
-                                        ["enum"] = new[] { "verdadeiro_falso", "unica_escolha", "multipla_escolha", "dissertativa" }
+                                        ["enum"] = new[] { "unica_escolha", "multipla_escolha", "dissertativa" }
                                     },
                                     ["dificuldade"] = new Dictionary<string, object>
                                     {
@@ -551,6 +543,9 @@ public class NextAgentService
             var tipo = ConverterTipoQuestao(questao.tipo_questao);
             _ = ConverterClassificacaoQuestao(questao.classificacao_questao);
 
+            if (tipo == TipoQuestaoEnum.VerdadeiroFalso)
+                throw new Exception("verdadeiro_falso não é permitido; use unica_escolha, multipla_escolha ou dissertativa.");
+
             if (!string.IsNullOrWhiteSpace(questao.dificuldade)
                 && !dificuldadesValidas.Contains(questao.dificuldade.Trim().ToLowerInvariant()))
                 throw new Exception($"Dificuldade inválida: {questao.dificuldade}.");
@@ -575,19 +570,6 @@ public class NextAgentService
 
             if (alternativasTexto.Count != alternativasTexto.Distinct(StringComparer.OrdinalIgnoreCase).Count())
                 throw new Exception("Questão com alternativas duplicadas.");
-
-            // O modelo às vezes rotula V/F como unica_escolha; corrigimos pelo formato.
-            if (tipo == TipoQuestaoEnum.UnicaEscolha
-                && alternativasTexto.Count == 2
-                && alternativasTexto
-                    .Select(t => t.ToLowerInvariant())
-                    .ToHashSet(StringComparer.OrdinalIgnoreCase)
-                    .SetEquals(new[] { "verdadeiro", "falso" })
-                && totalCorretas == 1)
-            {
-                tipo = TipoQuestaoEnum.VerdadeiroFalso;
-                questao.tipo_questao = "verdadeiro_falso";
-            }
 
             switch (tipo)
             {
@@ -641,6 +623,27 @@ public class NextAgentService
                         throw new Exception("dissertativa não pode ter alternativas.");
                     break;
             }
+        }
+
+        if (quantidadeEsperada == 5)
+        {
+            var tiposLote = questoes
+                .Select(q => ConverterTipoQuestao(q.tipo_questao))
+                .ToHashSet();
+
+            if (!tiposLote.Contains(TipoQuestaoEnum.UnicaEscolha)
+                || !tiposLote.Contains(TipoQuestaoEnum.MultiplaEscolha)
+                || !tiposLote.Contains(TipoQuestaoEnum.Dissertativa))
+            {
+                throw new Exception("O lote deve conter unica_escolha, multipla_escolha e dissertativa (sem verdadeiro_falso).");
+            }
+
+            var classificacoesLote = questoes
+                .Select(q => ConverterClassificacaoQuestao(q.classificacao_questao))
+                .ToHashSet();
+
+            if (classificacoesLote.Count < 3)
+                throw new Exception("O lote deve conter questões comportamentais, tecnicas e situacionais.");
         }
 
         if (questoes.GroupBy(q => q.texto_questao.Trim(), StringComparer.OrdinalIgnoreCase).Any(g => g.Count() > 1))

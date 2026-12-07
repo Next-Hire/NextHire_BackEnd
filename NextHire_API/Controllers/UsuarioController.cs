@@ -108,7 +108,7 @@ namespace NextHireAPI.Controllers
         /// <returns>Dados do funcionário.</returns>
         [HttpGet("email/{email}")]
         [AllowAnonymous]
-        // [Authorize(Roles = "AnalistaRh,Adm")]
+        // [Authorize(Roles = "AnalistaRh,Adm")]    
         [SwaggerOperation(Summary = "Busca um funcionário pelo ID. fsadfasdfsadfasdfsadfads", Description = "Retorna os dados de um funcionário específico. Requer perfil de Analista de RH ou Administrador.")]
         [SwaggerResponse(200, "Funcionário encontrado.", typeof(ListarFuncionarioDto))]
         [SwaggerResponse(404, "Funcionário não encontrado.")]

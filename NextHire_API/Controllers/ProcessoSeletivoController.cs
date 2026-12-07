@@ -20,6 +20,7 @@ namespace NextHire_API.Controllers
             => _service = service;
 
         [HttpGet]
+        [AllowAnonymous]
         [Authorize(Roles="AnalistaRh,Gestor")]
         [SwaggerOperation(Summary = "Listar todos os processos seletivos", Description = "Retorna todos os processos seletivos cadastradas no sistema. Requer perfil de Gestor/AnalistaRH.")]
         [SwaggerResponse(200, "Processos seletivos listados com sucesso.", typeof(List<ListarProcessoSeletivoDto>))]

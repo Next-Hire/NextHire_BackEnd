@@ -10,7 +10,7 @@ namespace NextHire_API.Applications.S3
 {
     public interface IGoogleCalendarRepository
     {
-        Task<string> gerarURL(string titulo, DateTime inicio, DateTime fim);
+        Task<string> gerarURL(string titulo, DateTime inicio, DateTime fim, IEnumerable<string> emailParticipantes);
     }
 
     public class GoogleCalendarService : IGoogleCalendarRepository
@@ -25,7 +25,7 @@ namespace NextHire_API.Applications.S3
             return valor;
         }
 
-        public async Task<string> gerarURL(string titulo, DateTime inicio, DateTime fim)
+        public async Task<string> gerarURL(string titulo, DateTime inicio, DateTime fim, IEnumerable<string> emailsParticipantes)
         {
             string clientId = ObterEnv("GOOGLE_URL_ID_CLIENT_Calendario");
             string clientSecret = ObterEnv("GOOGLE_URL_CLIENT_SECRET_Calendario");
@@ -75,6 +75,11 @@ namespace NextHire_API.Applications.S3
                     DateTimeDateTimeOffset = fimBr,
                     TimeZone = "America/Sao_Paulo"
                 },
+                Attendees = emailsParticipantes
+                    .Where(e => !string.IsNullOrWhiteSpace(e))
+                    .Distinct()
+                    .Select(email => new EventAttendee { Email = email.Trim() })
+                    .ToList(),
                 ConferenceData = new ConferenceData
                 {
                     CreateRequest = new CreateConferenceRequest
@@ -90,6 +95,10 @@ namespace NextHire_API.Applications.S3
 
             var request = service.Events.Insert(novoEvento, "primary");
             request.ConferenceDataVersion = 1;
+
+            // Use .All para o Google enviar o convite na agenda/e-mail deles,
+            // ou .None para apenas liberar a entrada direta no Meet sem disparar e-mail do Google
+            request.SendUpdates = EventsResource.InsertRequest.SendUpdatesEnum.All;
 
             Event eventoCriado = await request.ExecuteAsync();
 

@@ -62,5 +62,7 @@ namespace NextHire_API.DTOs.EntrevistaDTO
 
         [Required(ErrorMessage = "A data/hora de encerramento é obrigatória.")]
         public DateTime fim { get; set; }
+        
+        public List<string>? emailParticipantes { get; set; }
     }
 }

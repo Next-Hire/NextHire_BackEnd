@@ -45,7 +45,7 @@ public class EntrevistaService
 
     }
 
-    public async Task<string> GerarLink(string titulo, DateTime inicio, DateTime fim)
+    public async Task<string> GerarLink(string titulo, DateTime inicio, DateTime fim, IEnumerable<string> emailParticipantes)
     {
         if (string.IsNullOrWhiteSpace(titulo))
             throw new DomainException("O título da entrevista é obrigatório.");
@@ -53,7 +53,7 @@ public class EntrevistaService
         if (fim <= inicio)
             throw new DomainException("A data/hora de encerramento deve ser posterior à de início.");
 
-        return await _googleRep.gerarURL(titulo, inicio, fim);
+        return await _googleRep.gerarURL(titulo, inicio, fim, emailParticipantes);
     }
 
     public async Task<List<LerEntrevistaDTO>> BuscarPorTipoEntrevista(string nome)
@@ -148,10 +148,36 @@ public async Task<LerEntrevistaDTO> AdicionarEntrevistaViaProcesso(CriarEntrevis
     DateTime inicio = NormalizarParaHorarioBrasilia(dto.dataInicio);
     DateTime fim = NormalizarParaHorarioBrasilia(dto.dataEncerra);
     string tituloLimpo = dto.tituloEntrevista.Trim();
+    
 
+    
+    List<string> emailParticipantes = candidatosQuery
+        .Where( varAux => idsUnicos.Contains(varAux.UsuarioId) && !string.IsNullOrWhiteSpace(varAux.Email))
+        .Select(varAux => varAux.Email.Trim())
+        .Distinct()
+        .ToList();
+    
+    ProcessoSeletivo? processoSeletivoEmails = await _ProcessoRep.BuscarProcessoSeletivoPorId(dto.ProcessoSeletivoId);
+    string? emailAnalista = processoSeletivoEmails.Vaga?.AnalistaRhNavigation.Email;
+    if (!string.IsNullOrWhiteSpace(emailAnalista) && !emailParticipantes.Contains(emailAnalista.Trim()))
+        emailParticipantes.Add(emailAnalista.Trim());
+
+    var emailGestores = processoSeletivoEmails.Vaga?.Empresa?.Funcionario?
+        .Where(varAux => varAux.TipoUsuario == TipoUsuarioEnum.Gestor && varAux.StatusUsuario == true &&
+                         !string.IsNullOrWhiteSpace(varAux.Email))
+        .Select(varAux => varAux.Email.Trim())
+        ?? Enumerable.Empty<string>();
+    
+    foreach(var email in emailGestores)
+        if(!emailParticipantes.Contains(email.Trim()))
+            emailParticipantes.Add(email.Trim());
+    
+    
+    
+    // emailParticipantes.Add();
     // Só gera um novo link no Meet se o front-end não tiver enviado um link pronto
     string linkDaEntrevista = string.IsNullOrWhiteSpace(dto.linkEntrevista)
-        ? await GerarLink(tituloLimpo, inicio, fim)
+        ? await GerarLink(tituloLimpo, inicio, fim, emailParticipantes)
         : dto.linkEntrevista.Trim();
 
     if (string.IsNullOrWhiteSpace(linkDaEntrevista))

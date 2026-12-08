@@ -219,7 +219,7 @@ namespace NextHire_API.Controllers
         {
             try
             {
-                string link = await _service.GerarLink(dto.titulo, dto.inicio, dto.fim);
+                string link = await _service.GerarLink(dto.titulo, dto.inicio, dto.fim, dto.emailParticipantes);
                 return Ok(link);
             }
             catch (DomainException ex)

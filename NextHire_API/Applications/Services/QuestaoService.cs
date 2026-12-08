@@ -277,6 +277,7 @@ public class QuestaoService
             questaoId = questao.QuestaoId,
             textoQuestao = questao.TextoQuestao,
             tipoQuestao = questao.TipoQuestao.ToString(),
+            classificacaoQuestao = questao.ClasssificacaoQuestao.ToString(),
             acertou = VerificarAcerto(questao, payload),
             respostasCandidato = ExtrairRespostasCandidato(questao, payload),
             respostasCorretas = corretas

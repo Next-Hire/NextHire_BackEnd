@@ -93,6 +93,8 @@ public class VerificarQuestaoDto
 
     public string tipoQuestao { get; set; } = string.Empty;
 
+    public string classificacaoQuestao { get; set; } = string.Empty;
+
     /// <summary>true = acertou | false = errou | null = dissertativa (sem correção automática)</summary>
     public bool? acertou { get; set; }
 

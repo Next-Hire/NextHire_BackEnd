@@ -18,9 +18,9 @@ namespace NextHire_API.Applications.Convertions
                 Descricao = vaga.Descricao,
                 NomeEmpresa = vaga.Empresa?.Nome ?? "Empresa não encontrada",
                 EmpresaId = vaga.EmpresaId,
-                NomeArea = vaga.Setor.AreaOcupacao.Nome,
-                areaId = vaga.Setor.AreaOcupacaoId,
-                NomeSetor = vaga.Setor.Nome.ToUpper(),
+                NomeArea = vaga.Setor?.AreaOcupacao?.Nome ?? "",
+                areaId = vaga.Setor?.AreaOcupacaoId ?? 0,
+                NomeSetor = vaga.Setor?.Nome?.ToUpper() ?? "",
                 SetorId = vaga.SetorId,
                 //? Para trabalhar com jsonb com o linq do EF Core
                 IdiomasDesejados = LerIdiomas(vaga.IdiomasDesejados),
@@ -32,10 +32,18 @@ namespace NextHire_API.Applications.Convertions
                 Titulo = vaga.Titulo,
                 cargo = vaga.Cargo,
                 localEndereco = vaga.LocalEndereco,
+                regimeContratual = NomeRegimeContratual(vaga.RegimeContratual),
                 modeloTrabalho = vaga.ModeloTrabalhoVaga.ToString(),
                 escalaTrabalho = vaga.EscalaVaga.ToString().TrimStart('_'),
-                habilidades = vaga.HabilidadeVaga?.Select(h => h.Habilidade.Nome).ToList() ?? new(),
-                codHabilidade = vaga.HabilidadeVaga?.Select(h => h.Habilidade.Codigo).ToList() ?? new()
+                habilidades = vaga.HabilidadeVaga?.Select(h => new HabilidadeVagaDto
+                {
+                    HabilidadeId = h.HabilidadeId,
+                    Nome = h.Habilidade.Nome,
+                    Codigo = h.Habilidade.Codigo,
+                    NivelHabilidade = h.NivelHabilidade
+                }).ToList() ?? new(),
+                codHabilidade = vaga.HabilidadeVaga?.Select(h => h.Habilidade.Codigo).ToList() ?? new(),
+                gestoresIds = vaga.Gestor?.Select(g => g.UsuarioId).ToList() ?? new()
             };
         }
 
@@ -55,7 +63,9 @@ namespace NextHire_API.Applications.Convertions
                 TempoExperienciaDesejado = vaga.TempoExperienciaDesejado,
                 Titulo = vaga.Titulo,
                 Cargo = vaga.Cargo,
-                LocalEndereco = vaga.LocalEndereco
+                LocalEndereco = vaga.LocalEndereco,
+                RegimeContratual = ConverterRegimeContratual(vaga.RegimeContratual ?? "CLT"),
+                GestoresIds = vaga.GestoresIds ?? new()
             };
         }
 
@@ -76,7 +86,9 @@ namespace NextHire_API.Applications.Convertions
                 Titulo = vaga.Titulo,
                 SetorId = vaga.SetorOcupacaoId,
                 Cargo = vaga.Cargo,
-                LocalEndereco = vaga.LocalEndereco
+                LocalEndereco = vaga.LocalEndereco,
+                RegimeContratual = ConverterRegimeContratual(vaga.RegimeContratual ?? "CLT"),
+                GestoresIds = vaga.GestoresIds ?? new()
             };
         }
 
@@ -100,6 +112,36 @@ namespace NextHire_API.Applications.Convertions
                 "expansao_equipe" => TipoVagaEnum.ExpansaoEquipe,
                 _ => throw new Exceptions.DomainException(
                     $"tipo_vaga inválido: {valor}. Valores aceitos: nova_funcao, substituicao, expansao_equipe.")
+            };
+
+
+        /// <summary>Converte o rótulo do regime contratual para o enum do PostgreSQL.</summary>
+        public static RegimeContratualEnum ConverterRegimeContratual(string valor)
+            => valor.Trim().ToLowerInvariant() switch
+            {
+                "clt" => RegimeContratualEnum.CLT,
+                "pj" => RegimeContratualEnum.PJ,
+                "estágio" or "estagio" => RegimeContratualEnum.Estagio,
+                "temporário" or "temporario" => RegimeContratualEnum.Temporario,
+                "jovem aprendiz" or "jovem_aprendiz" or "jovemaprendiz" => RegimeContratualEnum.JovemAprendiz,
+                "freelancer" => RegimeContratualEnum.Freelancer,
+                "externo" => RegimeContratualEnum.Externo,
+                _ => throw new Exceptions.DomainException(
+                    $"regime_contratual inválido: {valor}. Valores aceitos: CLT, PJ, Estágio, Temporário, Jovem aprendiz, Freelancer, Externo.")
+            };
+
+        /// <summary>Retorna o rótulo do regime contratual como exibido no banco/frontend.</summary>
+        public static string NomeRegimeContratual(RegimeContratualEnum regime)
+            => regime switch
+            {
+                RegimeContratualEnum.CLT => "CLT",
+                RegimeContratualEnum.PJ => "PJ",
+                RegimeContratualEnum.Estagio => "Estágio",
+                RegimeContratualEnum.Temporario => "Temporário",
+                RegimeContratualEnum.JovemAprendiz => "Jovem aprendiz",
+                RegimeContratualEnum.Freelancer => "Freelancer",
+                RegimeContratualEnum.Externo => "Externo",
+                _ => regime.ToString()
             };
 
 

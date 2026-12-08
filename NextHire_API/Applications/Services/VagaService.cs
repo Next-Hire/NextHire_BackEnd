@@ -1,4 +1,5 @@
 using NextHire_API.Applications.Convertions;
+using NextHire_API.Applications.Services;
 using NextHire_API.Domains;
 using NextHire_API.DTOs.VagaDTO;
 using NextHire_API.Exceptions;
@@ -9,10 +10,12 @@ namespace NextHireAPI.Applications.Services
     public class VagaService
     {
         private readonly IVagaRepository _repository;
+        private readonly HabilidadesService _habilidadesService;
 
-        public VagaService(IVagaRepository repository)
+        public VagaService(IVagaRepository repository, HabilidadesService habilidadesService)
         {
             _repository = repository;
+            _habilidadesService = habilidadesService;
         }
 
         public async Task<List<ListarVagaDto>> Listar()
@@ -105,8 +108,14 @@ namespace NextHireAPI.Applications.Services
             //? valida o nível de prioridade e o tipo da vaga (lançam DomainException se forem inválidos)
             VagaToDTO.ConverterNivelPrioridade(vaga.NivelPrioridade);
             VagaToDTO.ConverterTipoVaga(vaga.TipoVaga);
+            VagaToDTO.ConverterRegimeContratual(vaga.RegimeContratual ?? "CLT");
 
-            await _repository.Adicionar(VagaToDTO.AdicionarVagaDtoToDomain(vaga));
+            List<HabilidadeVaga> habilidades = await ResolverHabilidades(vaga.Habilidades);
+
+            Vaga novaVaga = VagaToDTO.AdicionarVagaDtoToDomain(vaga);
+            novaVaga.HabilidadeVaga = habilidades;
+
+            await _repository.Adicionar(novaVaga);
         }
 
         public async Task Atualizar(int vagaId, AtualizarVagaDto vaga)
@@ -129,8 +138,56 @@ namespace NextHireAPI.Applications.Services
             //? valida o nível de prioridade e o tipo da vaga (lançam DomainException se forem inválidos)
             VagaToDTO.ConverterNivelPrioridade(vaga.NivelPrioridade);
             VagaToDTO.ConverterTipoVaga(vaga.TipoVaga);
+            VagaToDTO.ConverterRegimeContratual(vaga.RegimeContratual ?? "CLT");
 
-            await _repository.Atualizar(vagaId, VagaToDTO.AtualizarVagaDtoToDomain(vaga));
+            List<HabilidadeVaga> habilidades = await ResolverHabilidades(vaga.Habilidades);
+
+            Vaga vagaAtualizada = VagaToDTO.AtualizarVagaDtoToDomain(vaga);
+            vagaAtualizada.HabilidadeVaga = habilidades;
+
+            await _repository.Atualizar(vagaId, vagaAtualizada);
+        }
+
+        /// <summary>
+        /// Resolve os códigos de competência para o catálogo local, importando do RBOSF quando necessário.
+        /// </summary>
+        private async Task<List<HabilidadeVaga>> ResolverHabilidades(List<HabilidadeVagaInputDto>? habilidades, CancellationToken cancellationToken = default)
+        {
+            if (habilidades == null || habilidades.Count == 0)
+                return new List<HabilidadeVaga>();
+
+            Dictionary<string, int> niveisPorCodigo = new(StringComparer.OrdinalIgnoreCase);
+
+            foreach (HabilidadeVagaInputDto item in habilidades)
+            {
+                if (item == null || string.IsNullOrWhiteSpace(item.Codigo))
+                    throw new DomainException("Informe o código de todas as competências da vaga.");
+
+                if (item.Nivel < 1 || item.Nivel > 7)
+                    throw new DomainException($"Nível inválido para a competência '{item.Codigo}'. Use um valor entre 1 e 7.");
+
+                string codigo = item.Codigo.Trim().ToUpperInvariant();
+
+                if (!niveisPorCodigo.TryAdd(codigo, item.Nivel))
+                    throw new DomainException($"A competência '{codigo}' foi informada mais de uma vez.");
+            }
+
+            List<HabilidadeVaga> resultado = new();
+
+            foreach ((string codigo, int nivel) in niveisPorCodigo)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+
+                Habilidade habilidade = await _habilidadesService.GarantirHabilidadeLocal(codigo, cancellationToken);
+
+                resultado.Add(new HabilidadeVaga
+                {
+                    HabilidadeId = habilidade.HabilidadeId,
+                    NivelHabilidade = nivel
+                });
+            }
+
+            return resultado;
         }
 
         public async Task Remover(int vagaId)

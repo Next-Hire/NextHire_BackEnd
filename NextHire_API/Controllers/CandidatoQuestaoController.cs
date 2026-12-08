@@ -146,9 +146,9 @@ namespace NextHireAPI.Controllers
         [HttpGet("em-branco/candidato/{candidatoId}/vaga/{vagaId}")]
         [Authorize(Roles = "Candidato,Gestor,AnalistaRh,Adm")]
         [SwaggerOperation(Summary = "Lista as questões em branco de um candidato por vaga", Description = "Retorna as questões da vaga informada que ainda não foram respondidas pelo candidato informado.")]
-        [SwaggerResponse(200, "Questões listadas com sucesso.", typeof(List<Questao>))]
+        [SwaggerResponse(200, "Questões listadas com sucesso.", typeof(List<QuestaoCandidatoDTO>))]
         [SwaggerResponse(404, "Nenhuma questão em branco encontrada para o candidato e vaga informados.")]
-        public async Task<ActionResult<List<Questao?>>> ListarPorQuestoesEmBranco(int candidatoId, int vagaId)
+        public async Task<ActionResult<List<QuestaoCandidatoDTO>>> ListarPorQuestoesEmBranco(int candidatoId, int vagaId)
         {
             try
             {

@@ -36,11 +36,15 @@ namespace NextHire_API.DTOs.VagaDTO
 
         public string localEndereco { get; set; }
 
+        public string regimeContratual { get; set; }
+
         public string escalaTrabalho { get; set; }
 
-        public List<string> habilidades { get; set; }
+        public List<HabilidadeVagaDto> habilidades { get; set; } = new();
 
-        public List<string> codHabilidade { get; set; }
+        public List<string> codHabilidade { get; set; } = new();
+
+        public List<int> gestoresIds { get; set; } = new();
 
         public List<string> IdiomasDesejados { get; set; } = null!;
 

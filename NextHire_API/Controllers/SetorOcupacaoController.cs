@@ -109,7 +109,7 @@ namespace NextHire_API.Controllers
         /// <param name="nomeArea">Nome opcional da área para refinar a busca.</param>
         /// <param name="areaId">ID da área de ocupação.</param>
         /// <returns>Setores de ocupação da empresa na área informada.</returns>
-        [HttpGet("ListarPorEmpresaEArea")]
+        [HttpGet("ListarPorEmpresaEArea/")]
         [AllowAnonymous]
         [SwaggerOperation(Summary = "Lista setores por empresa e área", Description = "Retorna os setores de ocupação da empresa informada, filtrados pelos dados de área recebidos por query.")]
         [SwaggerResponse(200, "Setores listados com sucesso.", typeof(List<LerSetorOcupacaoDTO2>))]
@@ -135,13 +135,13 @@ namespace NextHire_API.Controllers
         /// <param name="empresaId">ID da empresa.</param>
         /// <param name="nomeEmpresa">Nome opcional da empresa para refinar a busca.</param>
         /// <returns>Setores de ocupação da empresa informada.</returns>
-        [HttpGet("BuscarPorEmpresa")]
+        [HttpGet("BuscarPorEmpresa/{empresaId}")]
         [AllowAnonymous]
         [SwaggerOperation(Summary = "Lista os setores de ocupação de uma empresa", Description = "Retorna todos os setores de ocupação vinculados à empresa informada, com filtro opcional pelo nome da empresa.")]
         [SwaggerResponse(200, "Setores listados com sucesso.", typeof(List<LerSetorOcupacaoDTO2>))]
         [SwaggerResponse(404, "Nenhum setor de ocupação encontrado para a empresa informada.")]
         public async Task<ActionResult<IEnumerable<LerSetorOcupacaoDTO2?>>> ObterSetoresPorEmpresa(
-            [FromQuery] int empresaId, 
+            int empresaId, 
             [FromQuery] string? nomeEmpresa)
         {
             try

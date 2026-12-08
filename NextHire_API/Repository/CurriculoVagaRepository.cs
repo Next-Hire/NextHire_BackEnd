@@ -20,7 +20,7 @@ namespace NextHire_API.Repository
                 .Include(c => c.Curriculo)
                     .ThenInclude(c => c.Candidato)
                 .Include(c => c.Vaga)
-                .Where(c => c.Vaga.Empresa.EmpresaId == empresaId)
+                .Where(c => c.Vaga.Empresa.EmpresaId == empresaId && !c.Salva)
                 .ToListAsync();
 
             if (candidaturas == null || candidaturas.Count <= 0)
@@ -35,7 +35,7 @@ namespace NextHire_API.Repository
                 .Include(c => c.Curriculo)
                     .ThenInclude(c => c.Candidato)
                 .Include(c => c.Vaga)
-                .Where(c => c.VagaId == vagaId)
+                .Where(c => c.VagaId == vagaId && !c.Salva)
                 .ToListAsync();
 
             if (candidaturas == null || candidaturas.Count <= 0)
@@ -49,7 +49,22 @@ namespace NextHire_API.Repository
             var vagas = await _context.Vaga
                 .Include(v => v.AnalistaRhNavigation)
                 .Include(v => v.Empresa)
-                .Where(v => v.CurriculoVaga.Any(c => c.Curriculo.CandidatoId == candidatoId))
+                .Include(v => v.Setor)
+                    .ThenInclude(s => s.AreaOcupacao)
+                .Where(v => v.CurriculoVaga.Any(c => c.Curriculo.CandidatoId == candidatoId && !c.Salva))
+                .ToListAsync();
+
+            return vagas;
+        }
+
+        public async Task<List<Vaga>> ListarVagasSalvasPorCandidatoId(int candidatoId)
+        {
+            var vagas = await _context.Vaga
+                .Include(v => v.AnalistaRhNavigation)
+                .Include(v => v.Empresa)
+                .Include(v => v.Setor)
+                    .ThenInclude(s => s.AreaOcupacao)
+                .Where(v => v.CurriculoVaga.Any(c => c.Curriculo.CandidatoId == candidatoId && c.Salva))
                 .ToListAsync();
 
             return vagas;
@@ -57,20 +72,65 @@ namespace NextHire_API.Repository
 
         public async Task CadastrarCurriculoVaga(int curriculoId, int vagaId)
         {
-            var candidatura = new CurriculoVaga
+            var candidatura = await _context.CurriculoVaga
+                .FirstOrDefaultAsync(c => c.CurriculoId == curriculoId && c.VagaId == vagaId);
+
+            if (candidatura != null)
+            {
+                if (!candidatura.Salva)
+                    return;
+
+                candidatura.Salva = false;
+                candidatura.DataHoraInscricao = DateTime.Now;
+            }
+            else
+            {
+                _context.CurriculoVaga.Add(new CurriculoVaga
+                {
+                    CurriculoId = curriculoId,
+                    VagaId = vagaId,
+                    Salva = false,
+                    DataHoraInscricao = DateTime.Now
+                });
+            }
+
+            await _context.SaveChangesAsync();
+        }
+
+        public async Task SalvarVaga(int curriculoId, int vagaId)
+        {
+            var existente = await _context.CurriculoVaga
+                .FirstOrDefaultAsync(c => c.CurriculoId == curriculoId && c.VagaId == vagaId);
+
+            if (existente != null)
+                return;
+
+            _context.CurriculoVaga.Add(new CurriculoVaga
             {
                 CurriculoId = curriculoId,
-                VagaId = vagaId
-            };
+                VagaId = vagaId,
+                Salva = true
+            });
 
-            _context.CurriculoVaga.Add(candidatura);
             await _context.SaveChangesAsync();
+        }
+
+        public async Task RemoverVagaSalva(int curriculoId, int vagaId)
+        {
+            var vagaSalva = await _context.CurriculoVaga
+                .FirstOrDefaultAsync(c => c.CurriculoId == curriculoId && c.VagaId == vagaId && c.Salva);
+
+            if (vagaSalva != null)
+            {
+                _context.CurriculoVaga.Remove(vagaSalva);
+                await _context.SaveChangesAsync();
+            }
         }
 
         public async Task Remover(int curriculoId, int vagaId)
         {
             var candidatura = await _context.CurriculoVaga
-                .FirstOrDefaultAsync(c => c.CurriculoId == curriculoId && c.VagaId == vagaId);
+                .FirstOrDefaultAsync(c => c.CurriculoId == curriculoId && c.VagaId == vagaId && !c.Salva);
 
             if (candidatura != null)
             {

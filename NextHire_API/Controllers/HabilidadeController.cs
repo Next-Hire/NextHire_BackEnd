@@ -64,6 +64,77 @@ namespace NextHire_API.Controllers
             }
         }
 
+        /// <summary>Lista competências sugeridas para um setor com base na ocupação do RBOSF.</summary>
+        /// <param name="nomeSetor">Nome do setor cadastrado (ex.: Desenvolvimento de Software).</param>
+        /// <param name="limite">Quantidade máxima de competências retornadas (padrão 200, máximo 500).</param>
+        /// <param name="cancellationToken">Token de cancelamento da requisição.</param>
+        /// <returns>Ocupação encontrada e competências relacionadas.</returns>
+        [HttpGet("rbosf/setor/{nomeSetor}")]
+        [AllowAnonymous]
+        [SwaggerOperation(Summary = "Lista competências do RBOSF por setor", Description = "Busca a ocupação no RBOSF pelo nome do setor e retorna as competências relacionadas, ordenadas por relevância. Não grava no banco.")]
+        [SwaggerResponse(200, "Competências retornadas com sucesso.", typeof(CompetenciasPorSetorDto))]
+        [SwaggerResponse(400, "Setor inválido ou erro ao consultar o RBOSF.")]
+        public async Task<ActionResult<CompetenciasPorSetorDto>> ListarCompetenciasPorSetor(
+            string nomeSetor,
+            [FromQuery] int? limite,
+            CancellationToken cancellationToken)
+        {
+            try
+            {
+                return Ok(await _service.ListarCompetenciasPorSetor(nomeSetor, limite, cancellationToken));
+            }
+            catch (Exception ex)
+            {
+                return BadRequest(ex.Message);
+            }
+        }
+
+        /// <summary>Lista os níveis válidos de uma habilidade no RBOSF pelo código.</summary>
+        /// <param name="codigo">Código da habilidade no RBOSF.</param>
+        /// <param name="cancellationToken">Token de cancelamento da requisição.</param>
+        /// <returns>Níveis válidos da habilidade.</returns>
+        [HttpGet("rbosf/niveis/codigo/{codigo}")]
+        [AllowAnonymous]
+        [SwaggerOperation(Summary = "Lista níveis de uma habilidade no RBOSF", Description = "Consulta a API do RBOSF e retorna os níveis válidos da habilidade informada, sem gravar no banco.")]
+        [SwaggerResponse(200, "Níveis retornados com sucesso.", typeof(List<RbosfNivelHabilidadeDto>))]
+        [SwaggerResponse(400, "Código inválido ou erro ao consultar o RBOSF.")]
+        public async Task<ActionResult<List<RbosfNivelHabilidadeDto>>> ListarNiveisPorCodigo(
+            string codigo,
+            CancellationToken cancellationToken)
+        {
+            try
+            {
+                return Ok(await _service.ListarNiveisPorCodigo(codigo, cancellationToken));
+            }
+            catch (Exception ex)
+            {
+                return BadRequest(ex.Message);
+            }
+        }
+
+        /// <summary>Lista os níveis válidos de uma habilidade no RBOSF pelo id externo.</summary>
+        /// <param name="habilidadeId">ID da habilidade no RBOSF.</param>
+        /// <param name="cancellationToken">Token de cancelamento da requisição.</param>
+        /// <returns>Níveis válidos da habilidade.</returns>
+        [HttpGet("rbosf/niveis/{habilidadeId:int}")]
+        [AllowAnonymous]
+        [SwaggerOperation(Summary = "Lista níveis de uma habilidade no RBOSF pelo id", Description = "Consulta a API do RBOSF e retorna os níveis válidos da habilidade informada, sem gravar no banco.")]
+        [SwaggerResponse(200, "Níveis retornados com sucesso.", typeof(List<RbosfNivelHabilidadeDto>))]
+        [SwaggerResponse(400, "ID inválido ou erro ao consultar o RBOSF.")]
+        public async Task<ActionResult<List<RbosfNivelHabilidadeDto>>> ListarNiveisPorHabilidadeId(
+            int habilidadeId,
+            CancellationToken cancellationToken)
+        {
+            try
+            {
+                return Ok(await _service.ListarNiveisPorHabilidadeId(habilidadeId, cancellationToken));
+            }
+            catch (Exception ex)
+            {
+                return BadRequest(ex.Message);
+            }
+        }
+
         /// <summary>Importa habilidades do RBOSF para o catálogo do NextHire.</summary>
         /// <param name="dto">Códigos das habilidades selecionadas.</param>
         /// <param name="cancellationToken">Token de cancelamento da requisição.</param>

@@ -34,5 +34,12 @@ namespace NextHire_API.DTOs.VagaDTO
         public string Cargo { get; set; }
 
         public string LocalEndereco { get; set; }
+
+        /// <summary>Valores aceitos: CLT | PJ | Estágio | Temporário | Jovem aprendiz | Freelancer | Externo</summary>
+        public string? RegimeContratual { get; set; }
+
+        public List<HabilidadeVagaInputDto> Habilidades { get; set; } = new();
+
+        public List<int> GestoresIds { get; set; } = new();
     }
 }

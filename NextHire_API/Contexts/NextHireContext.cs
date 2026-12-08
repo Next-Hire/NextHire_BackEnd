@@ -85,6 +85,9 @@ public partial class NextHireContext : DbContext
         modelBuilder.HasPostgresEnum<global::NextHire_API.Domains.PrioridadeVagaEnum>(
             "public",
             "prioridade_vaga_enum");
+        modelBuilder.HasPostgresEnum<global::NextHire_API.Domains.RegimeContratualEnum>(
+            "public",
+            "regime_contratual_enum");
         modelBuilder.HasPostgresEnum<global::NextHire_API.Domains.SituacaoProfissionalEnum>(
             "public",
             "situacao_profissional_enum");
@@ -323,6 +326,9 @@ public partial class NextHireContext : DbContext
                 .HasDefaultValueSql("CURRENT_TIMESTAMP")
                 .HasColumnType("timestamp without time zone")
                 .HasColumnName("data_hora_inscricao");
+            entity.Property(e => e.Salva)
+                .HasDefaultValue(false)
+                .HasColumnName("salva");
             entity.HasOne(d => d.Curriculo).WithMany(p => p.CurriculoVaga)
                 .HasForeignKey(d => d.CurriculoId)
                 .OnDelete(DeleteBehavior.ClientSetNull).HasConstraintName("curriculo_vaga_curriculo_id_fkey");
@@ -546,6 +552,9 @@ public partial class NextHireContext : DbContext
             entity.Property(e => e.Contato)
                 .HasColumnType("jsonb")
                 .HasColumnName("contato");
+            entity.Property(e => e.Habilidade)
+                .HasColumnName("habilidade")
+                .HasColumnType("jsonb");
             entity.Property(e => e.DataNascimento).HasColumnName("data_nascimento");
             entity.Property(e => e.Endereco).HasColumnName("endereco");
             entity.Property(e => e.FormacaoAcademica)
@@ -785,6 +794,8 @@ public partial class NextHireContext : DbContext
                 .HasColumnName("nivel_prioridade_vaga");
             entity.Property(e => e.TipoVaga)
                 .HasColumnName("tipo_vaga");
+            entity.Property(e => e.RegimeContratual)
+                .HasColumnName("regime_contratual");
             entity.HasOne(d => d.AnalistaRhNavigation).WithMany(p => p.VagaNavigation)
                 .HasForeignKey(d => d.AnalistaRh)
                 .OnDelete(DeleteBehavior.ClientSetNull).HasConstraintName("vaga_analista_rh_fkey");

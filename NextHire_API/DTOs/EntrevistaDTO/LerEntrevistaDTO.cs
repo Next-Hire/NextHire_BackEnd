@@ -55,6 +55,34 @@
         public GestorDTO entrevistador { get; set; } = new GestorDTO();
         public AnalistaRHDTO analista { get; set; } = new AnalistaRHDTO();
     }
+
+    public class LerEntrevistaDTO_Resumida3
+    {
+        public int entrevistaId { get; set; }
+
+
+        public string tituloEntrevista { get; set; } = string.Empty!;
+
+        public DateTime? dataInicio { get; set; }
+
+        public DateTime? dataEncerra { get; set; }
+
+        public bool? statusEntrevista { get; set; }
+
+
+        public string nomeProcesso { get; set; } = string.Empty;
+        public int ProcessoSeletivoId { get; set; }
+
+        public List<CandidatoDTO_Resumido> ListaCandidatos { get; set; } = new List<CandidatoDTO_Resumido>();
+
+        public int tipoEntrevistaId { get; set; }
+        public string nomeTipoEntrevista { get; set; }
+        public string? linkEntrevista { get; set; }
+        public bool? isOnce { get; set; }
+
+        public GestorDTO entrevistador { get; set; } = new GestorDTO();
+        public AnalistaRHDTO analista { get; set; } = new AnalistaRHDTO();
+    }
     public class CandidatoDTO
     {
         public int candidatoId { get; set; }

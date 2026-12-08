@@ -12,14 +12,14 @@ namespace NextHire_API.Applications.Services;
 public class EntrevistaService
 {
     private readonly IEntrevistaRepository _rep;
-    // private readonly IProcessoSeletivoRepository _ProcessoRep;
+    private readonly IProcessoSeletivoRepository _ProcessoRep;
     private readonly IUsuarioRepository _usuarioRep;
     private readonly IGoogleCalendarRepository _googleRep;
     private readonly ITipoEntrevistaRepository _tipoRep;
-    public EntrevistaService(IEntrevistaRepository rep,  IUsuarioRepository usuarioRep, ITipoEntrevistaRepository tipoRep, IGoogleCalendarRepository googleRep)
+    public EntrevistaService(IEntrevistaRepository rep,  IUsuarioRepository usuarioRep, ITipoEntrevistaRepository tipoRep, IGoogleCalendarRepository googleRep, IProcessoSeletivoRepository ProcessoRep)
     {
         _rep = rep;
-        // _ProcessoRep = ProcessoRep;
+         _ProcessoRep = ProcessoRep;
         _usuarioRep = usuarioRep;
         _googleRep = googleRep;
         _tipoRep = tipoRep;
@@ -36,12 +36,12 @@ public class EntrevistaService
 
     }
 
-    public async Task<List<LerEntrevistaDTO_Resumida>> ListagemResumida()
+    public async Task<List<LerEntrevistaDTO_Resumida3>> ListagemResumida()
     {
         List<Entrevista> e = await _rep.Listar();
             if (e == null)
                 throw new DomainException("Nenhuma entrevista encontrada");
-        return e.Select(varAux => EntrevistaToDTO.LerDTO2(varAux)).ToList();
+        return e.Select(varAux => EntrevistaToDTO.LerDTO3(varAux)).ToList();
 
     }
 

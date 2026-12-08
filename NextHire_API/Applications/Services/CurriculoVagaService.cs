@@ -14,11 +14,13 @@ namespace NextHire_API.Applications.Services
     public class CurriculoVagaService
     {
         private readonly ICurriculoVagaRepository _repository;
+        private readonly IVagaRepository _vagaRepository;
         private readonly NotificationService _notifications;
 
-        public CurriculoVagaService(ICurriculoVagaRepository repository, NotificationService notifications)
+        public CurriculoVagaService(ICurriculoVagaRepository repository, IVagaRepository vagaRepository, NotificationService notifications)
         {
             _repository = repository;
+            _vagaRepository = vagaRepository;
             _notifications = notifications;
         }
 
@@ -65,6 +67,11 @@ namespace NextHire_API.Applications.Services
 
             if (vagaId <= 0)
                 throw new DomainException("Vaga não encontrada");
+
+            Vaga vaga = await _vagaRepository.BuscarPorId(vagaId);
+
+            if (vaga.StatusVaga != true)
+                throw new DomainException("Não é possível salvar uma vaga encerrada.");
 
             await _repository.SalvarVaga(curriculoId, vagaId);
         }

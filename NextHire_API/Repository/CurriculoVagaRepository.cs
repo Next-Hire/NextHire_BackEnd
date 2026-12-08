@@ -20,7 +20,7 @@ namespace NextHire_API.Repository
                 .Include(c => c.Curriculo)
                     .ThenInclude(c => c.Candidato)
                 .Include(c => c.Vaga)
-                .Where(c => c.Vaga.Empresa.EmpresaId == empresaId && !c.Salva)
+                .Where(c => c.Vaga.Empresa.EmpresaId == empresaId && c.Candidatou)
                 .ToListAsync();
 
             if (candidaturas == null || candidaturas.Count <= 0)
@@ -35,7 +35,7 @@ namespace NextHire_API.Repository
                 .Include(c => c.Curriculo)
                     .ThenInclude(c => c.Candidato)
                 .Include(c => c.Vaga)
-                .Where(c => c.VagaId == vagaId && !c.Salva)
+                .Where(c => c.VagaId == vagaId && c.Candidatou)
                 .ToListAsync();
 
             if (candidaturas == null || candidaturas.Count <= 0)
@@ -51,7 +51,7 @@ namespace NextHire_API.Repository
                 .Include(v => v.Empresa)
                 .Include(v => v.Setor)
                     .ThenInclude(s => s.AreaOcupacao)
-                .Where(v => v.CurriculoVaga.Any(c => c.Curriculo.CandidatoId == candidatoId && !c.Salva))
+                .Where(v => v.CurriculoVaga.Any(c => c.Curriculo.CandidatoId == candidatoId && c.Candidatou))
                 .ToListAsync();
 
             return vagas;
@@ -64,7 +64,7 @@ namespace NextHire_API.Repository
                 .Include(v => v.Empresa)
                 .Include(v => v.Setor)
                     .ThenInclude(s => s.AreaOcupacao)
-                .Where(v => v.CurriculoVaga.Any(c => c.Curriculo.CandidatoId == candidatoId && c.Salva))
+                .Where(v => v.StatusVaga == true && v.CurriculoVaga.Any(c => c.Curriculo.CandidatoId == candidatoId && c.Salva))
                 .ToListAsync();
 
             return vagas;
@@ -77,10 +77,7 @@ namespace NextHire_API.Repository
 
             if (candidatura != null)
             {
-                if (!candidatura.Salva)
-                    return;
-
-                candidatura.Salva = false;
+                candidatura.Candidatou = true;
                 candidatura.DataHoraInscricao = DateTime.Now;
             }
             else
@@ -90,6 +87,7 @@ namespace NextHire_API.Repository
                     CurriculoId = curriculoId,
                     VagaId = vagaId,
                     Salva = false,
+                    Candidatou = true,
                     DataHoraInscricao = DateTime.Now
                 });
             }
@@ -103,14 +101,19 @@ namespace NextHire_API.Repository
                 .FirstOrDefaultAsync(c => c.CurriculoId == curriculoId && c.VagaId == vagaId);
 
             if (existente != null)
-                return;
-
-            _context.CurriculoVaga.Add(new CurriculoVaga
             {
-                CurriculoId = curriculoId,
-                VagaId = vagaId,
-                Salva = true
-            });
+                existente.Salva = true;
+            }
+            else
+            {
+                _context.CurriculoVaga.Add(new CurriculoVaga
+                {
+                    CurriculoId = curriculoId,
+                    VagaId = vagaId,
+                    Salva = true,
+                    Candidatou = false
+                });
+            }
 
             await _context.SaveChangesAsync();
         }
@@ -122,7 +125,11 @@ namespace NextHire_API.Repository
 
             if (vagaSalva != null)
             {
-                _context.CurriculoVaga.Remove(vagaSalva);
+                vagaSalva.Salva = false;
+
+                if (!vagaSalva.Candidatou)
+                    _context.CurriculoVaga.Remove(vagaSalva);
+
                 await _context.SaveChangesAsync();
             }
         }
@@ -130,11 +137,15 @@ namespace NextHire_API.Repository
         public async Task Remover(int curriculoId, int vagaId)
         {
             var candidatura = await _context.CurriculoVaga
-                .FirstOrDefaultAsync(c => c.CurriculoId == curriculoId && c.VagaId == vagaId && !c.Salva);
+                .FirstOrDefaultAsync(c => c.CurriculoId == curriculoId && c.VagaId == vagaId && c.Candidatou);
 
             if (candidatura != null)
             {
-                _context.CurriculoVaga.Remove(candidatura);
+                candidatura.Candidatou = false;
+
+                if (!candidatura.Salva)
+                    _context.CurriculoVaga.Remove(candidatura);
+
                 await _context.SaveChangesAsync();
             }
         }

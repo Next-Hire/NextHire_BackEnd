@@ -978,13 +978,13 @@ VALUES
 -- Inserido aqui porque depende de curriculo_candidato (acima) e de vaga.
 -- candidato_vaga foi substituída por curriculo_vaga no schema atual.
 -- Mapeamento: currículo 1 → candidato 5, 2 → 6, 3 → 7, 4 → 8
-INSERT INTO curriculo_vaga (curriculo_id, vaga_id, data_hora_inscricao) VALUES
-(1, 1, '2026-10-15 09:30:00'),
-(2, 2, '2026-10-16 10:15:00'),
-(3, 1, '2026-10-17 14:00:00'),
-(3, 3, '2026-10-18 11:20:00'),
-(4, 1, '2026-10-19 08:45:00'),
-(4, 3, '2026-10-20 16:30:00');
+INSERT INTO curriculo_vaga (curriculo_id, vaga_id, data_hora_inscricao, salva, candidatou) VALUES
+(1, 1, '2026-10-15 09:30:00', FALSE, TRUE),
+(2, 2, '2026-10-16 10:15:00', FALSE, TRUE),
+(3, 1, '2026-10-17 14:00:00', FALSE, TRUE),
+(3, 3, '2026-10-18 11:20:00', FALSE, TRUE),
+(4, 1, '2026-10-19 08:45:00', FALSE, TRUE),
+(4, 3, '2026-10-20 16:30:00', FALSE, TRUE);
 
 -- ─── ATUALIZAR SEQUÊNCIAS SERIAL ───────────────────────────────────────────
 SELECT setval(pg_get_serial_sequence('empresa', 'empresa_id'), COALESCE((SELECT MAX(empresa_id) FROM empresa), 0) + 1, FALSE);

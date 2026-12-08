@@ -329,6 +329,9 @@ public partial class NextHireContext : DbContext
             entity.Property(e => e.Salva)
                 .HasDefaultValue(false)
                 .HasColumnName("salva");
+            entity.Property(e => e.Candidatou)
+                .HasDefaultValue(false)
+                .HasColumnName("candidatou");
             entity.HasOne(d => d.Curriculo).WithMany(p => p.CurriculoVaga)
                 .HasForeignKey(d => d.CurriculoId)
                 .OnDelete(DeleteBehavior.ClientSetNull).HasConstraintName("curriculo_vaga_curriculo_id_fkey");

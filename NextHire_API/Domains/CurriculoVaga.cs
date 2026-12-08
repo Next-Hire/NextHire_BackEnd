@@ -14,6 +14,8 @@ public partial class CurriculoVaga
 
     public bool Salva { get; set; }
 
+    public bool Candidatou { get; set; }
+
     public virtual CurriculoCandidato Curriculo { get; set; } = null!;
 
     public virtual Vaga Vaga { get; set; } = null!;

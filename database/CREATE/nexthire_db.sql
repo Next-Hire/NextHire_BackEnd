@@ -274,6 +274,8 @@ CREATE TABLE IF NOT EXISTS curriculo_vaga (
     curriculo_id INTEGER NOT NULL REFERENCES curriculo_candidato(curriculo_candidato_id),
     vaga_id INTEGER NOT NULL REFERENCES vaga(vaga_id),
     data_hora_inscricao TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    salva BOOLEAN NOT NULL DEFAULT FALSE,
+    candidatou BOOLEAN NOT NULL DEFAULT FALSE,
     CONSTRAINT pk_curriculo_vaga PRIMARY KEY (curriculo_id, vaga_id)
 );
 

@@ -224,6 +224,139 @@ namespace NextHire_API.Applications.Services
             return resultado;
         }
 
+        public async Task<CompetenciasPorSetorDto> ListarCompetenciasPorSetor(string nomeSetor, int? limite = null, CancellationToken cancellationToken = default)
+        {
+            if (string.IsNullOrWhiteSpace(nomeSetor))
+                throw new Exception("Informe o setor para listar as competências.");
+
+            nomeSetor = nomeSetor.Trim();
+
+            if (nomeSetor.Length > 120)
+                throw new Exception("O nome do setor deve ter no máximo 120 caracteres.");
+
+            List<RbosfOcupacaoDto> ocupacoes = await _rbosf.BuscarOcupacoesPorTermoAsync(nomeSetor, cancellationToken);
+            RbosfOcupacaoDto? ocupacao = ocupacoes.FirstOrDefault();
+
+            CompetenciasPorSetorDto resultado = new()
+            {
+                Setor = nomeSetor,
+                Ocupacao = ocupacao
+            };
+
+            if (ocupacao == null)
+                return resultado;
+
+            List<RbosfHabilidadeOcupacaoDto> habilidades =
+                await _rbosf.BuscarHabilidadesPorOcupacaoAsync(ocupacao.OcupacaoId, cancellationToken);
+
+            int limiteFinal = limite.GetValueOrDefault(200);
+
+            if (limiteFinal < 1)
+                limiteFinal = 1;
+
+            if (limiteFinal > 500)
+                limiteFinal = 500;
+
+            resultado.Habilidades = habilidades
+                .Where(h => !string.IsNullOrWhiteSpace(h.Codigo) && !string.IsNullOrWhiteSpace(h.Nome))
+                .OrderByDescending(h => string.Equals(h.TipoRelacionamento, "essencial", StringComparison.OrdinalIgnoreCase))
+                .ThenByDescending(h => h.PesoRelevancia ?? 0)
+                .ThenByDescending(h => h.NivelHabilidade)
+                .ThenBy(h => h.Nome, StringComparer.OrdinalIgnoreCase)
+                .Take(limiteFinal)
+                .Select(h => new RbosfHabilidadeOcupacaoDto
+                {
+                    HabilidadeId = h.HabilidadeId,
+                    Nome = h.Nome,
+                    Codigo = h.Codigo,
+                    TipoRelacionamento = h.TipoRelacionamento,
+                    ClassificacaoHabilidade = h.ClassificacaoHabilidade,
+                    NivelHabilidade = h.NivelHabilidade,
+                    PesoRelevancia = h.PesoRelevancia
+                })
+                .ToList();
+
+            return resultado;
+        }
+
+        public async Task<List<RbosfNivelHabilidadeDto>> ListarNiveisPorCodigo(string codigo, CancellationToken cancellationToken = default)
+        {
+            List<RbosfHabilidadeDto> encontradas = await BuscarNoRbosfPorCodigo(codigo, cancellationToken);
+
+            RbosfHabilidadeDto? habilidade = encontradas.FirstOrDefault(h =>
+                string.Equals(h.Codigo?.Trim(), codigo?.Trim(), StringComparison.OrdinalIgnoreCase))
+                ?? encontradas.FirstOrDefault();
+
+            if (habilidade == null)
+                throw new Exception("Habilidade não encontrada no RBOSF.");
+
+            List<RbosfNivelHabilidadeDto> niveis =
+                await _rbosf.BuscarNiveisPorHabilidadeAsync(habilidade.HabilidadeId, cancellationToken);
+
+            return niveis
+                .OrderBy(n => n.Nivel)
+                .Select(n => new RbosfNivelHabilidadeDto
+                {
+                    Nivel = n.Nivel,
+                    NomeNivel = n.NomeNivel,
+                    DescricaoNivel = n.DescricaoNivel
+                })
+                .ToList();
+        }
+
+        public async Task<List<RbosfNivelHabilidadeDto>> ListarNiveisPorHabilidadeId(int habilidadeId, CancellationToken cancellationToken = default)
+        {
+            if (habilidadeId <= 0)
+                throw new Exception("O ID da habilidade deve ser um valor positivo.");
+
+            List<RbosfNivelHabilidadeDto> niveis =
+                await _rbosf.BuscarNiveisPorHabilidadeAsync(habilidadeId, cancellationToken);
+
+            return niveis
+                .OrderBy(n => n.Nivel)
+                .Select(n => new RbosfNivelHabilidadeDto
+                {
+                    Nivel = n.Nivel,
+                    NomeNivel = n.NomeNivel,
+                    DescricaoNivel = n.DescricaoNivel
+                })
+                .ToList();
+        }
+
+        /// <summary>
+        /// Garante que a habilidade exista no catálogo local, importando do RBOSF pelo código quando necessário.
+        /// </summary>
+        public async Task<Habilidade> GarantirHabilidadeLocal(string codigo, CancellationToken cancellationToken = default)
+        {
+            if (string.IsNullOrWhiteSpace(codigo))
+                throw new Exception("O código da habilidade não pode ser nulo ou vazio.");
+
+            codigo = codigo.Trim().ToUpperInvariant();
+
+            Habilidade? local = _repository.BuscarPorCodigo(codigo);
+
+            if (local != null)
+                return local;
+
+            List<RbosfHabilidadeDto> encontradas = await _rbosf.BuscarPorCodigoAsync(codigo, cancellationToken);
+
+            RbosfHabilidadeDto? externa = encontradas.FirstOrDefault(h =>
+                string.Equals(h.Codigo?.Trim(), codigo, StringComparison.OrdinalIgnoreCase));
+
+            if (externa == null || string.IsNullOrWhiteSpace(externa.Nome))
+                throw new Exception($"Habilidade '{codigo}' não encontrada no RBOSF.");
+
+            Habilidade nova = new()
+            {
+                Codigo = codigo,
+                Nome = externa.Nome.Trim()
+            };
+
+            _repository.Adicionar(nova);
+
+            return nova;
+        }
+
         private static ListarHabilidadeDto lerDto(Habilidade habilidade)
         {
             return new ListarHabilidadeDto

@@ -60,3 +60,14 @@ public class AlternativaComGabaritoDTO
     public string textoAlternativa { get; set; } = string.Empty;
     public bool alternativaCorreta { get; set; }
 }
+
+// 5. DTO de leitura para o candidato responder (sem gabarito)
+public class QuestaoCandidatoDTO
+{
+    public int questaoId { get; set; }
+    public string textoQuestao { get; set; } = string.Empty;
+    public int vagaId { get; set; }
+    public string tipoQuestao { get; set; } = string.Empty;
+    public string? classificacaoQuestao { get; set; }
+    public List<AlternativaSemGabaritoDTO> alternativas { get; set; } = new();
+}

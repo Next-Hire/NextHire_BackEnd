@@ -14,11 +14,13 @@ namespace NextHire_API.Applications.Services
     public class CurriculoVagaService
     {
         private readonly ICurriculoVagaRepository _repository;
+        private readonly IVagaRepository _vagaRepository;
         private readonly NotificationService _notifications;
 
-        public CurriculoVagaService(ICurriculoVagaRepository repository, NotificationService notifications)
+        public CurriculoVagaService(ICurriculoVagaRepository repository, IVagaRepository vagaRepository, NotificationService notifications)
         {
             _repository = repository;
+            _vagaRepository = vagaRepository;
             _notifications = notifications;
         }
 
@@ -47,6 +49,42 @@ namespace NextHire_API.Applications.Services
                 return new List<ListarVagaDto>();
 
             return vagas.Select(v => VagaToDTO.VagaToDto(v)).ToList();
+        }
+
+        public async Task<List<ListarVagaDto>> ListarVagasSalvasPorCandidatoId(int candidatoId)
+        {
+            List<Vaga> vagas = await _repository.ListarVagasSalvasPorCandidatoId(candidatoId);
+            if (vagas == null || vagas.Count == 0)
+                return new List<ListarVagaDto>();
+
+            return vagas.Select(v => VagaToDTO.VagaToDto(v)).ToList();
+        }
+
+        public async Task SalvarVaga(int curriculoId, int vagaId)
+        {
+            if (curriculoId <= 0)
+                throw new DomainException("Selecione um curriculo para prosseguir");
+
+            if (vagaId <= 0)
+                throw new DomainException("Vaga não encontrada");
+
+            Vaga vaga = await _vagaRepository.BuscarPorId(vagaId);
+
+            if (vaga.StatusVaga != true)
+                throw new DomainException("Não é possível salvar uma vaga encerrada.");
+
+            await _repository.SalvarVaga(curriculoId, vagaId);
+        }
+
+        public async Task RemoverVagaSalva(int curriculoId, int vagaId)
+        {
+            if (curriculoId <= 0)
+                throw new DomainException("Selecione um curriculo para prosseguir");
+
+            if (vagaId <= 0)
+                throw new DomainException("Vaga não encontrada");
+
+            await _repository.RemoverVagaSalva(curriculoId, vagaId);
         }
 
         public async Task EfetuarCandidatura(int curriculoId, int vagaId)

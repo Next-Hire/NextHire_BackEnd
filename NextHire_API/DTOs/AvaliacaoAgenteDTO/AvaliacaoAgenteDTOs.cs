@@ -97,6 +97,12 @@ public class ListarAvaliacaoAgenteDto
 
     public int notaGeral { get; set; }
 
+    public int? softSkills { get; set; }
+
+    public int? hardSkills { get; set; }
+
+    public int? situacao { get; set; }
+
     public string comentarioRespostas { get; set; } = string.Empty;
 
     public string comentarioCurriculo { get; set; } = string.Empty;

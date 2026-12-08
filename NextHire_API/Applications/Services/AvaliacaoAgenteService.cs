@@ -91,6 +91,7 @@ public class AvaliacaoAgenteService
 
         var dto = ParaDto(salva);
         dto.nomeCandidato ??= candidatura.Curriculo.Candidato.Nome;
+        PreencherNotasPorClassificacao(dto, respostas);
 
         return dto;
     }
@@ -122,7 +123,9 @@ public class AvaliacaoAgenteService
         var avaliacao = await _repository.BuscarPorCandidatoEVaga(candidatoId, vagaId)
             ?? throw new DomainException("Nenhuma avaliação encontrada para o candidato e vaga informados.");
 
-        return ParaDto(avaliacao);
+        var dto = ParaDto(avaliacao);
+        PreencherNotasPorClassificacao(dto, await ObterRespostas(candidatoId, vagaId));
+        return dto;
     }
 
     public async Task<List<ListarAvaliacaoAgenteDto>> ListarPorVaga(int vagaId)
@@ -135,7 +138,12 @@ public class AvaliacaoAgenteService
         if (avaliacoes == null || avaliacoes.Count == 0)
             throw new DomainException("Nenhuma avaliação encontrada para a vaga informada.");
 
-        return avaliacoes.Select(ParaDto).ToList();
+        var dtos = avaliacoes.Select(ParaDto).ToList();
+
+        foreach (var dto in dtos)
+            PreencherNotasPorClassificacao(dto, await ObterRespostas(dto.candidatoId, vagaId));
+
+        return dtos;
     }
 
     // ======================================================================
@@ -213,6 +221,32 @@ public class AvaliacaoAgenteService
         {
             return curriculoJsonb;
         }
+    }
+
+    private static void PreencherNotasPorClassificacao(
+        ListarAvaliacaoAgenteDto dto,
+        List<VerificarQuestaoDto> respostas)
+    {
+        dto.softSkills = CalcularPercentual(respostas, "Comportamental");
+        dto.hardSkills = CalcularPercentual(respostas, "Tecnica");
+        dto.situacao = CalcularPercentual(respostas, "Situacional");
+    }
+
+    private static int? CalcularPercentual(
+        List<VerificarQuestaoDto> respostas,
+        string classificacao)
+    {
+        var objetivas = respostas
+            .Where(r => string.Equals(r.classificacaoQuestao, classificacao, StringComparison.OrdinalIgnoreCase)
+                     && !string.Equals(r.tipoQuestao, "Dissertativa", StringComparison.OrdinalIgnoreCase)
+                     && r.acertou.HasValue)
+            .ToList();
+
+        if (objetivas.Count == 0)
+            return null;
+
+        var acertos = objetivas.Count(r => r.acertou == true);
+        return (int)Math.Round((double)acertos / objetivas.Count * 100);
     }
 
     private static ListarAvaliacaoAgenteDto ParaDto(AvaliacaoAgente avaliacao)

@@ -58,7 +58,7 @@ namespace NextHire_API.Applications.Email
                 .Include(c => c.Curriculo).ThenInclude(c => c.Candidato)
                 .Include(c => c.Vaga).ThenInclude(v => v.Empresa)
                 .Include(c => c.Vaga).ThenInclude(v => v.AnalistaRhNavigation)
-                .FirstOrDefaultAsync(c => c.CurriculoId == curriculoId && c.VagaId == vagaId, ct);
+                .FirstOrDefaultAsync(c => c.CurriculoId == curriculoId && c.VagaId == vagaId && !c.Salva, ct);
 
             if (candidatura is null) return;
 
@@ -110,7 +110,7 @@ namespace NextHire_API.Applications.Email
 
         private async Task VerificarMarcosAsync(Vaga vaga, Usuario analista, CancellationToken ct)
         {
-            int total = await _context.CurriculoVaga.CountAsync(c => c.VagaId == vaga.VagaId, ct);
+            int total = await _context.CurriculoVaga.CountAsync(c => c.VagaId == vaga.VagaId && !c.Salva, ct);
             int[] marcos = (Environment.GetEnvironmentVariable("EMAIL_MILESTONES") ?? "10,25,50,100")
                 .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
                 .Select(m => int.TryParse(m, out int valor) ? valor : 0)
@@ -141,7 +141,7 @@ namespace NextHire_API.Applications.Email
             CurriculoVaga? candidatura = await _context.CurriculoVaga
                 .Include(c => c.Curriculo).ThenInclude(c => c.Candidato)
                 .Include(c => c.Vaga).ThenInclude(v => v.Empresa)
-                .FirstOrDefaultAsync(c => c.CurriculoId == curriculoId && c.VagaId == vagaId, ct);
+                .FirstOrDefaultAsync(c => c.CurriculoId == curriculoId && c.VagaId == vagaId && !c.Salva, ct);
 
             if (candidatura is null) return;
 

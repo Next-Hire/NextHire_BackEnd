@@ -12,6 +12,10 @@ public partial class CurriculoVaga
 
     public DateTime? DataHoraInscricao { get; set; }
 
+    public bool Salva { get; set; }
+
+    public bool Candidatou { get; set; }
+
     public virtual CurriculoCandidato Curriculo { get; set; } = null!;
 
     public virtual Vaga Vaga { get; set; } = null!;

@@ -8,7 +8,7 @@
 
 services:
   nexthire-db:
-    image: eukauecmp/nexthire-db:testing_version_v1.014
+    image: eukauecmp/nexthire-db:latest
     container_name: nexthire_db
     restart: always
     env_file: .env
@@ -20,6 +20,7 @@ services:
       - "5432:5432"
     volumes:
       - nexthire_pgdata:/var/lib/postgresql/18/docker
+      - ./database/init:/docker-entrypoint-initdb.d:ro
 
   redis:
     image: redis:latest

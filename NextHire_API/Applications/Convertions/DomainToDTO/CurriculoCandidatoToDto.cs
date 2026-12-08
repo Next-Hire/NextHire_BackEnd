@@ -28,7 +28,7 @@ namespace NextHire_API.Applications.Convertions.DomainToDto
         public static LerCurriculoCandidatoDTO LerCurriculoToDTO(CurriculoCandidato cucCandidato)
             => new LerCurriculoCandidatoDTO
             {
-                curriculoCandidatoId = cucCandidato.CandidatoId,
+                curriculoCandidatoId = cucCandidato.CurriculoCandidatoId,
                 Usuario =
                 {
                     candidatoId = cucCandidato.CandidatoId,

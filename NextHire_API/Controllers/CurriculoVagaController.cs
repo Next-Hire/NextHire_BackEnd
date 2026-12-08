@@ -88,6 +88,70 @@ namespace NextHire_API.Controllers
             }
         }
 
+        /// <summary>Lista as vagas salvas de um candidato.</summary>
+        /// <param name="candidatoId">ID do candidato cujas vagas salvas serão listadas.</param>
+        /// <returns>Lista de vagas salvas pelo candidato informado.</returns>
+        [HttpGet("VagasSalvasPorCandidatoId/{candidatoId}")]
+        [Authorize(Roles = "Candidato,Gestor,AnalistaRh,Adm")]
+        [SwaggerOperation(Summary = "Lista as vagas salvas de um candidato", Description = "Retorna as vagas que o candidato informado salvou para responder depois. Requer perfil de Candidato, Gestor, Analista de RH ou Adm.")]
+        [SwaggerResponse(200, "Vagas salvas listadas com sucesso.", typeof(List<ListarVagaDto>))]
+        [SwaggerResponse(404, "Candidato não encontrado ou nenhuma vaga salva.")]
+        public async Task<ActionResult<List<ListarVagaDto>>> ListarVagasSalvasPorCandidatoId(int candidatoId)
+        {
+            try
+            {
+                return Ok(await _service.ListarVagasSalvasPorCandidatoId(candidatoId));
+            }
+            catch (DomainException ex)
+            {
+                return NotFound(ex.Message);
+            }
+        }
+
+        /// <summary>Salva uma vaga para o candidato responder depois.</summary>
+        /// <param name="curriculoId">ID do currículo do candidato.</param>
+        /// <param name="vagaId">ID da vaga que será salva.</param>
+        /// <returns>Mensagem de confirmação.</returns>
+        [HttpPost("Salvar/curriculo/{curriculoId}/vaga/{vagaId}")]
+        [Authorize(Roles = "Candidato")]
+        [SwaggerOperation(Summary = "Salva uma vaga", Description = "Vincula a vaga ao candidato com o indicador de vaga salva. Requer perfil de Candidato.")]
+        [SwaggerResponse(201, "Vaga salva.")]
+        [SwaggerResponse(400, "Falha ao salvar a vaga (dados inválidos).")]
+        public async Task<ActionResult> SalvarVaga(int curriculoId, int vagaId)
+        {
+            try
+            {
+                await _service.SalvarVaga(curriculoId, vagaId);
+                return StatusCode(201, "Vaga salva.");
+            }
+            catch (DomainException ex)
+            {
+                return BadRequest(ex.Message);
+            }
+        }
+
+        /// <summary>Remove uma vaga salva do candidato.</summary>
+        /// <param name="curriculoId">ID do currículo do candidato.</param>
+        /// <param name="vagaId">ID da vaga que será removida dos salvos.</param>
+        /// <returns>Mensagem de confirmação.</returns>
+        [HttpDelete("RemoverSalva/curriculo/{curriculoId}/vaga/{vagaId}")]
+        [Authorize(Roles = "Candidato")]
+        [SwaggerOperation(Summary = "Remove uma vaga salva", Description = "Remove o vínculo de vaga salva do candidato. Requer perfil de Candidato.")]
+        [SwaggerResponse(200, "Vaga removida dos salvos.")]
+        [SwaggerResponse(400, "Falha ao remover a vaga salva (dados inválidos).")]
+        public async Task<ActionResult> RemoverVagaSalva(int curriculoId, int vagaId)
+        {
+            try
+            {
+                await _service.RemoverVagaSalva(curriculoId, vagaId);
+                return Ok("Vaga removida dos salvos.");
+            }
+            catch (DomainException ex)
+            {
+                return BadRequest(ex.Message);
+            }
+        }
+
         /// <summary>Efetua a candidatura de um currículo a uma vaga e gera a avaliação do agente.</summary>
         /// <param name="curriculoId">ID do currículo que será vinculado à vaga.</param>
         /// <param name="vagaId">ID da vaga alvo da candidatura.</param>

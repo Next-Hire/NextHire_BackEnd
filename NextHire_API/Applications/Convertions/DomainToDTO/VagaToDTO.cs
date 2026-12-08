@@ -43,7 +43,7 @@ namespace NextHire_API.Applications.Convertions
                     NivelHabilidade = h.NivelHabilidade
                 }).ToList() ?? new(),
                 codHabilidade = vaga.HabilidadeVaga?.Select(h => h.Habilidade.Codigo).ToList() ?? new(),
-                totalIncritos = vaga.CurriculoVaga.Count()
+                totalIncritos = vaga.CurriculoVaga.Count(c => c.Candidatou)
             };
         }
 

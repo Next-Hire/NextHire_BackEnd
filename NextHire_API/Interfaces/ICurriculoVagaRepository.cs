@@ -9,7 +9,7 @@ namespace NextHire_API.Interfaces
         public Task<List<CurriculoVaga>> ListarCandidatosPorVagaId(int vagaId);
 
         public Task<List<Vaga>> ListarVagasPorCandidatoId(int curriculoId);
-        
+        public Task<bool> curriculoExiste(int curriculoId);
         public Task CadastrarCurriculoVaga(int curriculoId, int vagaId);
 
         public Task Remover(int curriculoId, int vagaId);

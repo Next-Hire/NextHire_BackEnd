@@ -19,6 +19,24 @@ namespace NextHire_API.Repository
                     .ThenInclude(p => p.SetorOcupacao)
                     .ThenInclude(p => p.AreaOcupacao)
                     .ToListAsync();
+            
+            
+            public async Task<ProcessoSeletivo> BuscarProcessoSeletivoPorIdV2Gmeet(int processoId)
+                => await _context.ProcessoSeletivo
+                       .AsSplitQuery()
+                       .Include(p => p.Vaga)
+                       .ThenInclude(v => v.AnalistaRhNavigation)
+                       .Include(p => p.Vaga)
+                       .ThenInclude(v => v.Gestor)
+                       .Include(p => p.Vaga)
+                       .ThenInclude(v => v.Empresa)
+                       .ThenInclude(e => e.Funcionario)
+                       .Include(p => p.Vaga)
+                       .ThenInclude(v => v.Empresa)
+                       .ThenInclude(e => e.SetorOcupacao)
+                       .ThenInclude(s => s.AreaOcupacao)
+                       .FirstOrDefaultAsync(p => p.ProcessoSeletivoId == processoId)
+                   ?? throw new Exception("Processo seletivo não encontrado");
 
             public async Task<List<ProcessoSeletivo>> ListarProcessosSeletivosTOTAL()
                 => await _context.ProcessoSeletivo

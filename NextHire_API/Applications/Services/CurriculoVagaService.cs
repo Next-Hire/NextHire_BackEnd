@@ -56,7 +56,10 @@ namespace NextHire_API.Applications.Services
 
             if (vagaId <= 0)
                 throw new DomainException("Vaga não encontrada");
-
+            bool curriculoExiste = await _repository.curriculoExiste(curriculoId);
+            if (!curriculoExiste)
+                throw new DomainException(
+                    "Curriculo não encontrado. Cadastre seu curriculo para efetuar a sua candidatura");
             //TODO Validar possiveis nulos para a query
             await _repository.CadastrarCurriculoVaga(curriculoId, vagaId);
 

@@ -129,52 +129,42 @@ public async Task<LerEntrevistaDTO> AdicionarEntrevistaViaProcesso(CriarEntrevis
     if (dto.TipoEntrevistaId <= 0 || !await _rep.TipoEntrevistaExiste(dto.TipoEntrevistaId))
         throw new DomainException("Tipo de entrevista inválido.");
 
-    List<Usuario> candidatosQuery = await _usuarioRep.ListarCandidatos();
-    // List<int> candidatosQueryIds = candidatosQuery.Select(c => c.UsuarioId).ToList();
-
     List<int> idsUnicos = dto.CandidatosIds?.Distinct().ToList() ?? new List<int>();
-        Usuario? usuarioNome = await _usuarioRep.BuscarCandidatoPeloNome(dto.nomeCandidato);
-        candidatosQuery.Where(u => u.Nome.Trim().ToLower() == usuarioNome.Nome.Trim().ToLower());
+    if (idsUnicos.Count == 0)
+        throw new DomainException("Informe ao menos um candidato para a entrevista.");
 
-
-    // bool existemIdsInvalidos = idsUnicos.Except(candidatosQueryIds).Any();
-    // if (existemIdsInvalidos)
-    //     throw new DomainException("Um ou mais candidatos informados não foram encontrados.");
-    
     int qtdCandidatosValidos = await _rep.ContarCandidatosValidos(idsUnicos);
     if (qtdCandidatosValidos != idsUnicos.Count)
         throw new DomainException("Um ou mais candidatos informados não foram encontrados.");
-    
+
+    List<Usuario> candidatosQuery = await _usuarioRep.ListarCandidatos() ?? new List<Usuario>();
+
     DateTime inicio = NormalizarParaHorarioBrasilia(dto.dataInicio);
     DateTime fim = NormalizarParaHorarioBrasilia(dto.dataEncerra);
     string tituloLimpo = dto.tituloEntrevista.Trim();
-    
 
-    
     List<string> emailParticipantes = candidatosQuery
-        .Where( varAux => idsUnicos.Contains(varAux.UsuarioId) && !string.IsNullOrWhiteSpace(varAux.Email))
+        .Where(varAux => idsUnicos.Contains(varAux.UsuarioId) && !string.IsNullOrWhiteSpace(varAux.Email))
         .Select(varAux => varAux.Email.Trim())
         .Distinct()
         .ToList();
-    
-    ProcessoSeletivo? processoSeletivoEmails = await _ProcessoRep.BuscarProcessoSeletivoPorId(dto.ProcessoSeletivoId);
-    string? emailAnalista = processoSeletivoEmails.Vaga?.AnalistaRhNavigation.Email;
+
+    ProcessoSeletivo? processoSeletivoEmails = await _ProcessoRep.BuscarProcessoSeletivoPorIdV2Gmeet(dto.ProcessoSeletivoId);
+
+    string? emailAnalista = processoSeletivoEmails?.Vaga?.AnalistaRhNavigation?.Email;
     if (!string.IsNullOrWhiteSpace(emailAnalista) && !emailParticipantes.Contains(emailAnalista.Trim()))
         emailParticipantes.Add(emailAnalista.Trim());
 
-    var emailGestores = processoSeletivoEmails.Vaga?.Empresa?.Funcionario?
+    var emailGestores = processoSeletivoEmails?.Vaga?.Empresa?.Funcionario?
         .Where(varAux => varAux.TipoUsuario == TipoUsuarioEnum.Gestor && varAux.StatusUsuario == true &&
                          !string.IsNullOrWhiteSpace(varAux.Email))
         .Select(varAux => varAux.Email.Trim())
         ?? Enumerable.Empty<string>();
-    
-    foreach(var email in emailGestores)
-        if(!emailParticipantes.Contains(email.Trim()))
-            emailParticipantes.Add(email.Trim());
-    
-    
-    
-    // emailParticipantes.Add();
+
+    foreach (var email in emailGestores)
+        if (!emailParticipantes.Contains(email))
+            emailParticipantes.Add(email);
+
     // Só gera um novo link no Meet se o front-end não tiver enviado um link pronto
     string linkDaEntrevista = string.IsNullOrWhiteSpace(dto.linkEntrevista)
         ? await GerarLink(tituloLimpo, inicio, fim, emailParticipantes)
@@ -182,10 +172,10 @@ public async Task<LerEntrevistaDTO> AdicionarEntrevistaViaProcesso(CriarEntrevis
 
     if (string.IsNullOrWhiteSpace(linkDaEntrevista))
         throw new DomainException("Não foi possível gerar o link da entrevista.");
-    
+
     Entrevista novaEntrevista = new Entrevista
     {
-        NomeEntrevista = dto.tituloEntrevista.Trim(),
+        NomeEntrevista = tituloLimpo,
         HorarioInicio = inicio,
         HorarioFim = fim,
         ProcessoSeletivoId = dto.ProcessoSeletivoId,
@@ -199,6 +189,9 @@ public async Task<LerEntrevistaDTO> AdicionarEntrevistaViaProcesso(CriarEntrevis
 
     return EntrevistaToDTO.LerDTO(entrevistaSalva);
 }
+
+
+
 public async Task<LerEntrevistaDTO> AtualizarCandidatoNaEntrevista(int entrevistaId, int candidatoId)
 {
     if (entrevistaId <= 0 || candidatoId <= 0)

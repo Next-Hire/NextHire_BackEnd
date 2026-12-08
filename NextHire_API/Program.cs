@@ -296,6 +296,8 @@ builder.Services.AddScoped<IGoogleCalendarRepository, GoogleCalendarService>();
 builder.Services.AddScoped<IEntrevistaRepository, EntrevistaRepository>();
 builder.Services.AddScoped<EntrevistaService>();
 
+builder.Services.AddScoped<IRespostasCandidatoRepository, RespostaCandidatoRepository>();
+builder.Services.AddScoped<RespostaCandidatoRepository>();
 // Processos Seletivos
 builder.Services.AddScoped<IProcessoSeletivoRepository, ProcessoSeletivoRepository>();
 builder.Services.AddScoped<ProcessoSeletivoService>();

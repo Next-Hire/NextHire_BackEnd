@@ -145,8 +145,8 @@ namespace NextHire_API.Applications.S3
 
             CurriculoCandidato? curriculoExistente = await _rep.BuscarCurriculoPorCandidatoId(usuarioQuery.UsuarioId);
             if (curriculoExistente != null)
-                throw new DomainException("Usuário já possui currículo.");
-
+                await _rep.RemoverCurriculo(curriculoExistente.CurriculoCandidatoId);
+            
             CurriculoDTO extraido = await _groqService.ExtrairCurriculoArquivoAsync(arquivo)
                 ?? throw new DomainException("Não foi possível extrair os dados do currículo enviado.");
 

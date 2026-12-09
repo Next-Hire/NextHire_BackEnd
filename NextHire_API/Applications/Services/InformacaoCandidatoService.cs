@@ -14,6 +14,8 @@ namespace NextHire_API.Applications.Services
         private readonly IInformacaoCandidatoRepository _repository;
         private readonly ICurriculoCandidatoRepository _repCurriculo;
 
+        private static readonly DateOnly DataVaziaSentinela = new(1900, 1, 1);
+
         private static readonly JsonSerializerOptions _jsonOptions = new()
         {
             PropertyNameCaseInsensitive = true
@@ -78,13 +80,7 @@ namespace NextHire_API.Applications.Services
             if (dto.CandidatoId <= 0)
                 throw new DomainException("O ID do candidato deve ser maior que zero.");
 
-            ValidarDados(
-                dto.DataNascimento,
-                dto.FormacaoAcademica,
-                dto.Idioma,
-                dto.Resumo,
-                dto.Telefone,
-                dto.SituacaoProfissional);
+            ValidarDados(dto.DataNascimento, dto.SituacaoProfissional);
 
             List<string>? habilidades = dto.Habilidade;
             if (habilidades == null || habilidades.Count == 0)
@@ -93,11 +89,11 @@ namespace NextHire_API.Applications.Services
             var informacao = new InformacaoCandidato
             {
                 CandidatoId = dto.CandidatoId,
-                DataNascimento = dto.DataNascimento,
-                FormacaoAcademica = ConverterJsonParaTexto(dto.FormacaoAcademica, "FormacaoAcademica"),
-                Idioma = ConverterJsonParaTexto(dto.Idioma, "Idioma"),
-                Resumo = dto.Resumo.Trim(),
-                Telefone = dto.Telefone.Trim(),
+                DataNascimento = NormalizarDataNascimento(dto.DataNascimento),
+                FormacaoAcademica = ConverterJsonParaTexto(dto.FormacaoAcademica),
+                Idioma = ConverterJsonParaTexto(dto.Idioma),
+                Resumo = (dto.Resumo ?? string.Empty).Trim(),
+                Telefone = (dto.Telefone ?? string.Empty).Trim(),
                 Contato = ConverterJsonParaTextoOpcional(dto.Contato),
                 Endereco = string.IsNullOrWhiteSpace(dto.Endereco) ? null : dto.Endereco.Trim(),
                 SituacaoProfissional = dto.SituacaoProfissional,
@@ -139,13 +135,7 @@ namespace NextHire_API.Applications.Services
             if (dto == null)
                 throw new DomainException("Os dados para atualização são obrigatórios.");
 
-            ValidarDados(
-                dto.DataNascimento,
-                dto.FormacaoAcademica,
-                dto.Idioma,
-                dto.Resumo,
-                dto.Telefone,
-                dto.SituacaoProfissional);
+            ValidarDados(dto.DataNascimento, dto.SituacaoProfissional);
 
             InformacaoCandidato informacao = ObterRegistroParaAtualizacao(id);
             AplicarAtualizacaoBase(
@@ -169,12 +159,7 @@ namespace NextHire_API.Applications.Services
             if (dto == null)
                 throw new DomainException("Os dados para atualização são obrigatórios.");
 
-            ValidarDadosBase(
-                dto.DataNascimento,
-                dto.FormacaoAcademica,
-                dto.Idioma,
-                dto.Resumo,
-                dto.Telefone);
+            ValidarDataNascimento(dto.DataNascimento);
 
             InformacaoCandidato informacao = ObterRegistroParaAtualizacao(id);
             AplicarAtualizacaoBase(
@@ -222,51 +207,38 @@ namespace NextHire_API.Applications.Services
             DateOnly dataNascimento,
             JsonElement formacaoAcademica,
             JsonElement idioma,
-            string resumo,
-            string telefone,
+            string? resumo,
+            string? telefone,
             JsonElement? contato,
             string? endereco,
             List<string>? habilidades)
         {
-            destino.DataNascimento = dataNascimento;
-            destino.FormacaoAcademica = ConverterJsonParaTexto(formacaoAcademica, "FormacaoAcademica");
-            destino.Idioma = ConverterJsonParaTexto(idioma, "Idioma");
-            destino.Resumo = resumo.Trim();
-            destino.Telefone = telefone.Trim();
+            destino.DataNascimento = NormalizarDataNascimento(dataNascimento);
+            destino.FormacaoAcademica = ConverterJsonParaTexto(formacaoAcademica);
+            destino.Idioma = ConverterJsonParaTexto(idioma);
+            destino.Resumo = (resumo ?? string.Empty).Trim();
+            destino.Telefone = (telefone ?? string.Empty).Trim();
             destino.Contato = ConverterJsonParaTextoOpcional(contato);
             destino.Endereco = string.IsNullOrWhiteSpace(endereco) ? null : endereco.Trim();
             destino.Habilidade = SerializarHabilidades(habilidades);
         }
 
-        private static void ValidarDadosBase(
-            DateOnly dataNascimento,
-            JsonElement formacaoAcademica,
-            JsonElement idioma,
-            string resumo,
-            string telefone)
+        private static DateOnly NormalizarDataNascimento(DateOnly dataNascimento)
         {
-            if (dataNascimento == default || dataNascimento > DateOnly.FromDateTime(DateTime.Today))
-                throw new DomainException("A data de nascimento é inválida.");
+            return dataNascimento == default ? DataVaziaSentinela : dataNascimento;
+        }
 
-            _ = ConverterJsonParaTexto(formacaoAcademica, "FormacaoAcademica");
-            _ = ConverterJsonParaTexto(idioma, "Idioma");
-
-            if (string.IsNullOrWhiteSpace(resumo))
-                throw new DomainException("O resumo não pode ser nulo ou vazio.");
-
-            if (string.IsNullOrWhiteSpace(telefone))
-                throw new DomainException("O telefone não pode ser nulo ou vazio.");
+        private static void ValidarDataNascimento(DateOnly dataNascimento)
+        {
+            if (dataNascimento != default && dataNascimento > DateOnly.FromDateTime(DateTime.Today))
+                throw new DomainException("A data de nascimento não pode ser futura.");
         }
 
         private static void ValidarDados(
             DateOnly dataNascimento,
-            JsonElement formacaoAcademica,
-            JsonElement idioma,
-            string resumo,
-            string telefone,
             SituacaoProfissionalEnum situacaoProfissional)
         {
-            ValidarDadosBase(dataNascimento, formacaoAcademica, idioma, resumo, telefone);
+            ValidarDataNascimento(dataNascimento);
 
             if (!Enum.IsDefined(typeof(SituacaoProfissionalEnum), situacaoProfissional))
                 throw new DomainException("A situação profissional informada é inválida.");
@@ -281,8 +253,8 @@ namespace NextHire_API.Applications.Services
                 DataNascimento = informacao.DataNascimento,
                 FormacaoAcademica = ConverterParaJson(informacao.FormacaoAcademica),
                 Idioma = ConverterParaJson(informacao.Idioma),
-                Resumo = informacao.Resumo,
-                Telefone = informacao.Telefone,
+                Resumo = informacao.Resumo ?? string.Empty,
+                Telefone = informacao.Telefone ?? string.Empty,
                 Contato = ConverterParaJsonOpcional(informacao.Contato),
                 Endereco = informacao.Endereco,
                 SituacaoProfissional = informacao.SituacaoProfissional,
@@ -299,8 +271,8 @@ namespace NextHire_API.Applications.Services
                 DataNascimento = informacao.DataNascimento,
                 FormacaoAcademica = ConverterParaJson(informacao.FormacaoAcademica),
                 Idioma = ConverterParaJson(informacao.Idioma),
-                Resumo = informacao.Resumo,
-                Telefone = informacao.Telefone,
+                Resumo = informacao.Resumo ?? string.Empty,
+                Telefone = informacao.Telefone ?? string.Empty,
                 Contato = ConverterParaJsonOpcional(informacao.Contato),
                 Endereco = informacao.Endereco,
                 Habilidade = await ResolverHabilidadesAsync(informacao)
@@ -390,9 +362,10 @@ namespace NextHire_API.Applications.Services
             }
         }
 
-        private static JsonElement ConverterParaJson(string valor)
+        private static JsonElement ConverterParaJson(string? valor)
         {
-            using JsonDocument documento = JsonDocument.Parse(valor);
+            string json = string.IsNullOrWhiteSpace(valor) ? "[]" : valor;
+            using JsonDocument documento = JsonDocument.Parse(json);
             return documento.RootElement.Clone();
         }
 
@@ -413,10 +386,10 @@ namespace NextHire_API.Applications.Services
             return valor.Value.GetRawText();
         }
 
-        private static string ConverterJsonParaTexto(JsonElement valor, string nomeCampo)
+        private static string ConverterJsonParaTexto(JsonElement valor)
         {
             if (valor.ValueKind == JsonValueKind.Undefined || valor.ValueKind == JsonValueKind.Null)
-                throw new DomainException($"O campo {nomeCampo} é obrigatório e deve conter um JSON válido.");
+                return "[]";
 
             return valor.GetRawText();
         }

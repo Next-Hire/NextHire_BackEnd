@@ -26,12 +26,10 @@ namespace NextHire_API.DTOs.InformacaoCandidatoDTO
         public DateOnly DataNascimento { get; set; }
         public JsonElement FormacaoAcademica { get; set; }
         public JsonElement Idioma { get; set; }
-        public string Resumo { get; set; } = null!;
-        public string Telefone { get; set; } = null!;
+        public string Resumo { get; set; } = string.Empty;
+        public string Telefone { get; set; } = string.Empty;
         public JsonElement? Contato { get; set; }
         public string? Endereco { get; set; }
-        // public SituacaoProfissionalEnum SituacaoProfissional { get; set; }
-
-        public List<string> Habilidade { get; set; } = new List<string>();
+        public List<string> Habilidade { get; set; } = [];
     }
 }

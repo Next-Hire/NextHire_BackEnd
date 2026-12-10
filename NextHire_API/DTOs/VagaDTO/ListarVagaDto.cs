@@ -40,7 +40,7 @@ namespace NextHire_API.DTOs.VagaDTO
 
         public string escalaTrabalho { get; set; }
 
-        public List<HabilidadeVagaDto> habilidades { get; set; }
+        public List<HabilidadeDTO2> habilidades { get; set; }
 
         public List<string> codHabilidade { get; set; }
 

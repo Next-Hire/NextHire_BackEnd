@@ -155,7 +155,7 @@ namespace NextHire_API.Applications.Pdf
                         header.Cell().Element(CabecalhoTabela).AlignRight().Text("Nível").FontSize(9).Bold().FontColor(Colors.White);
                     });
 
-                    foreach (HabilidadeVagaDto habilidade in vaga.habilidades)
+                    foreach (HabilidadeDTO2 habilidade in vaga.habilidades)
                     {
                         tabela.Cell().Element(Celula).Text(habilidade.Nome).FontSize(10);
                         tabela.Cell().Element(Celula).Text(habilidade.Codigo).FontSize(9).FontColor(Colors.Grey.Darken1);

@@ -34,6 +34,7 @@ namespace NextHire_API.Repository
                     .ThenInclude(s => s.AreaOcupacao)
                 .Include(v => v.HabilidadeVaga)
                     .ThenInclude(h => h.Habilidade)
+                // .ThenInclude(varAux => varAux.)
                 .ToListAsync();
 
         public async Task<List<Vaga>> ListarPorEmpresaId(int empresaId)

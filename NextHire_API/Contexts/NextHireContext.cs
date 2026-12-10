@@ -499,6 +499,8 @@ public partial class NextHireContext : DbContext
             entity.Property(e => e.Codigo)
                 .IsRequired()
                 .HasColumnName("codigo");
+            entity.Property(e => e.Descricao)
+                .HasColumnName("descricao");
             entity.Property(e => e.Nome)
                 .IsRequired()
                 .HasColumnName("nome");

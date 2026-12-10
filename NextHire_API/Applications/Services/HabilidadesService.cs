@@ -191,6 +191,7 @@ namespace NextHire_API.Applications.Services
                 }
 
                 string nome = externa.Nome.Trim();
+                string descricao = externa.Descricao.Trim();
                 Habilidade? existente = _repository.BuscarPorCodigo(codigo);
 
                 if (existente == null)
@@ -198,7 +199,8 @@ namespace NextHire_API.Applications.Services
                     Habilidade nova = new()
                     {
                         Codigo = codigo,
-                        Nome = nome
+                        Nome = nome,
+                        Descricao =  descricao
                     };
 
                     _repository.Adicionar(nova);
@@ -224,6 +226,49 @@ namespace NextHire_API.Applications.Services
             return resultado;
         }
 
+       
+        /// <summary>
+        /// Para habilidades já cadastradas sem descrição, consulta o RBOSF uma única vez,
+        /// atualiza o banco local e preenche os objetos em memória.
+        /// </summary>
+        public async Task PreencherDescricoesFaltantesAsync(IEnumerable<Habilidade> habilidades, CancellationToken cancellationToken = default)
+        {
+            var pendentes = habilidades
+                .Where(h => string.IsNullOrWhiteSpace(h.Descricao) && !string.IsNullOrWhiteSpace(h.Codigo))
+                .GroupBy(h => h.Codigo.Trim().ToUpperInvariant())
+                .ToList();
+
+            foreach (var grupo in pendentes)
+            {
+                List<RbosfHabilidadeDto> encontradas = await _rbosf.BuscarPorCodigoAsync(grupo.Key, cancellationToken);
+                RbosfHabilidadeDto? externa = encontradas.FirstOrDefault(h =>
+                    string.Equals(h.Codigo?.Trim(), grupo.Key, StringComparison.OrdinalIgnoreCase));
+
+                if (externa == null || string.IsNullOrWhiteSpace(externa.Descricao))
+                    continue;
+
+                string descricao = externa.Descricao.Trim();
+
+                foreach (Habilidade item in grupo)
+                {
+                    item.Descricao = descricao;
+                    _repository.Atualizar(item.HabilidadeId, item);
+                }
+            }
+        }
+
+        private static ListarHabilidadeDto2 lerDtoV2(Habilidade habilidade)
+        {
+            return new ListarHabilidadeDto2
+            {
+                HabilidadeId = habilidade.HabilidadeId,
+                Codigo = habilidade.Codigo,
+                Nome = habilidade.Nome,
+                descricao = habilidade.Descricao
+            };
+        }
+        
+        
         private static ListarHabilidadeDto lerDto(Habilidade habilidade)
         {
             return new ListarHabilidadeDto
@@ -239,6 +284,69 @@ namespace NextHire_API.Applications.Services
             var habilidades = _repository.Listar();
             return habilidades.Select(lerDto).ToList();
         }
+        
+        public async Task<int> SincronizarDescricoesComRbosfAsync(CancellationToken cancellationToken = default)
+{
+    List<Habilidade> locais = _repository.Listar();
+    var codigosEmUso = locais
+        .Where(h => !string.IsNullOrWhiteSpace(h.Codigo))
+        .Select(h => h.Codigo.Trim().ToUpperInvariant())
+        .ToHashSet(StringComparer.Ordinal);
+
+    int atualizadas = 0;
+
+    foreach (Habilidade local in locais)
+    {
+        if (!string.IsNullOrWhiteSpace(local.Descricao))
+            continue;
+
+        cancellationToken.ThrowIfCancellationRequested();
+
+        RbosfHabilidadeDto? externa = null;
+
+        // 1. Tenta localizar pelo código atual
+        if (!string.IsNullOrWhiteSpace(local.Codigo))
+        {
+            string codigoAtual = local.Codigo.Trim().ToUpperInvariant();
+            var porCodigo = await _rbosf.BuscarPorCodigoAsync(codigoAtual, cancellationToken);
+            externa = porCodigo.FirstOrDefault(h =>
+                string.Equals(h.Codigo?.Trim(), codigoAtual, StringComparison.OrdinalIgnoreCase));
+        }
+
+        // 2. Fallback: busca pelo nome exato (ex.: "PostgreSQL" -> encontra código "POST")
+        if (externa == null && !string.IsNullOrWhiteSpace(local.Nome))
+        {
+            string nomeAtual = local.Nome.Trim();
+            var porTermo = await _rbosf.BuscarPorTermoAsync(nomeAtual, null, cancellationToken);
+            externa = porTermo.FirstOrDefault(h =>
+                string.Equals(h.Nome?.Trim(), nomeAtual, StringComparison.OrdinalIgnoreCase));
+        }
+
+        if (externa == null || string.IsNullOrWhiteSpace(externa.Descricao))
+            continue;
+
+        local.Descricao = externa.Descricao.Trim();
+
+        // Atualiza também o código local para o código oficial do RBOSF, se não houver conflito
+        if (!string.IsNullOrWhiteSpace(externa.Codigo))
+        {
+            string codigoRbosf = externa.Codigo.Trim().ToUpperInvariant();
+            string codigoAnterior = local.Codigo?.Trim().ToUpperInvariant() ?? string.Empty;
+
+            if (codigoRbosf != codigoAnterior && !codigosEmUso.Contains(codigoRbosf))
+            {
+                codigosEmUso.Remove(codigoAnterior);
+                codigosEmUso.Add(codigoRbosf);
+                local.Codigo = codigoRbosf;
+            }
+        }
+
+        _repository.Atualizar(local.HabilidadeId, local);
+        atualizadas++;
+    }
+
+    return atualizadas;
+}
 
         public ListarHabilidadeDto ListarPorID(int id)
         {

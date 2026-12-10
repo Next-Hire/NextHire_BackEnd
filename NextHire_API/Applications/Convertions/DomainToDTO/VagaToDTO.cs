@@ -35,12 +35,13 @@ namespace NextHire_API.Applications.Convertions
                 regimeContratual = NomeRegimeContratual(vaga.RegimeContratual),
                 modeloTrabalho = vaga.ModeloTrabalhoVaga.ToString(),
                 escalaTrabalho = vaga.EscalaVaga.ToString().TrimStart('_'),
-                habilidades = vaga.HabilidadeVaga?.Select(h => new HabilidadeVagaDto
+                habilidades = vaga.HabilidadeVaga?.Select(h => new HabilidadeDTO2
                 {
                     HabilidadeId = h.HabilidadeId,
                     Nome = h.Habilidade.Nome,
                     Codigo = h.Habilidade.Codigo,
-                    NivelHabilidade = h.NivelHabilidade
+                    NivelHabilidade = h.NivelHabilidade,
+                    descricao = h.Habilidade.Descricao
                 }).ToList() ?? new(),
                 codHabilidade = vaga.HabilidadeVaga?.Select(h => h.Habilidade.Codigo).ToList() ?? new(),
                 totalIncritos = vaga.CurriculoVaga.Count()

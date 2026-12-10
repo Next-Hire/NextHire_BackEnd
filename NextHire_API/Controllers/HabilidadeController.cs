@@ -63,6 +63,24 @@ namespace NextHire_API.Controllers
                 return BadRequest(ex.Message);
             }
         }
+        
+        
+        [HttpPost("rbosf/sincronizar")]
+        [Authorize(Roles = "AnalistaRh,Adm")]
+        [SwaggerOperation(Summary = "Sincroniza descrições e códigos com o RBOSF", Description = "Busca no RBOSF por código ou nome exato para preencher descrições ausentes no catálogo local.")]
+        [SwaggerResponse(200, "Sincronização concluída.")]
+        public async Task<ActionResult> SincronizarComRbosf(CancellationToken cancellationToken)
+        {
+            try
+            {
+                int atualizadas = await _service.SincronizarDescricoesComRbosfAsync(cancellationToken);
+                return Ok(new { habilidadesAtualizadas = atualizadas });
+            }
+            catch (Exception ex)
+            {
+                return BadRequest(ex.Message);
+            }
+        }
 
         /// <summary>Busca competências do RBOSF para um setor de ocupação.</summary>
         /// <param name="nomeSetor">Nome do setor de ocupação (ex.: Engenharia de Dados).</param>

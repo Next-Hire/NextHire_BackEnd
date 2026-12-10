@@ -11,6 +11,7 @@ public partial class Habilidade
     public string Codigo { get; set; } = null!;
 
     public string Nome { get; set; } = null!;
+    public string? Descricao { get; set; }
 
     public virtual ICollection<AvaliacaoHabilidade> AvaliacaoHabilidade { get; set; } = new List<AvaliacaoHabilidade>();
 

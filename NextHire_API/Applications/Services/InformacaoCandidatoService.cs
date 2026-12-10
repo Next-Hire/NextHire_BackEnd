@@ -89,7 +89,7 @@ namespace NextHire_API.Applications.Services
             var informacao = new InformacaoCandidato
             {
                 CandidatoId = dto.CandidatoId,
-                DataNascimento = NormalizarDataNascimento(dto.DataNascimento),
+                DataNascimento = dto.DataNascimento,
                 FormacaoAcademica = ConverterJsonParaTexto(dto.FormacaoAcademica),
                 Idioma = ConverterJsonParaTexto(dto.Idioma),
                 Resumo = (dto.Resumo ?? string.Empty).Trim(),

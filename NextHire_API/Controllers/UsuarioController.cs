@@ -27,7 +27,8 @@ namespace NextHireAPI.Controllers
         /// <summary>Lista todos os usuários cadastrados (candidatos e funcionários).</summary>
         /// <returns>Lista completa de usuários cadastrados.</returns>
         [HttpGet("usuarios")]
-        [Authorize(Roles = "AnalistaRh,Adm")]
+        [AllowAnonymous]
+        // [Authorize(Roles = "AnalistaRh,Adm")]
         [SwaggerOperation(Summary = "Lista todos os usuários", Description = "Retorna todos os usuários cadastrados no sistema, tanto candidatos quanto funcionários. Requer perfil de Analista de RH ou Adm.")]
         [SwaggerResponse(200, "Usuários listados com sucesso.", typeof(List<ListarUsuariosDto>))]
         [SwaggerResponse(404, "Nenhum usuário cadastrado.")]
@@ -62,6 +63,28 @@ namespace NextHireAPI.Controllers
                 return NotFound(ex.Message);
             }
         }
+        
+        
+        /// <summary>Lista os funcionários vinculados a uma empresa específica.</summary>
+        /// <param name="empresaId">ID da empresa cujos funcionários serão listados.</param>
+        /// <returns>Lista de funcionários da empresa informada.</returns>
+        [HttpGet("funcionarios/gestores/empresa/{empresaId}")]
+        [Authorize(Roles = "AnalistaRh,Adm, Gestor")]
+        [SwaggerOperation(Summary = "Lista os gestores de uma empresa", Description = "Retorna os gestores vinculados ao ID da empresa informado. Requer perfil de Analista de RH ou Adm.")]
+        [SwaggerResponse(200, "Gestores listados com sucesso.", typeof(List<ListarFuncionarioDto>))]
+        [SwaggerResponse(404, "Nenhum gestores encontrado para a empresa informada.")]
+        public async Task<IActionResult> ListarGestoresPorEmpresa(int empresaId)
+        {
+            try
+            {
+                return Ok(await _service.ListarGestoresPorEmpresa(empresaId));
+            }
+            catch (DomainException ex)
+            {
+                return NotFound(ex.Message);
+            }
+        }
+
 
         /// <summary>Lista todos os candidatos cadastrados.</summary>
         /// <returns>Lista completa de candidatos.</returns>

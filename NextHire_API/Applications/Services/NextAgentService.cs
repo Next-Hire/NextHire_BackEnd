@@ -135,15 +135,46 @@ public class NextAgentService
     /// Operação generate_question: 10 questões geradas por tipo (6 única, 2 múltipla, 2 dissertativa).
     /// Lotes por tipo tornam o formato determinístico mesmo com um modelo local pequeno.
     /// </summary>
+    // public async Task<List<QuestaoAgenteDto>> GerarQuestoes(object payloadVaga)
+    // {
+    //     var todas = new List<QuestaoAgenteDto>();
+    //
+    //     var unicas = await GerarLotePorTipo(
+    //         "unica_escolha", 6,
+    //         "Q1 comportamental, Q2 tecnica, Q3 situacional, Q4 comportamental, Q5 tecnica, Q6 situacional",
+    //         payloadVaga, todas);
+    //     todas.AddRange(unicas);
+    //
+    //     var multiplas = await GerarLotePorTipo(
+    //         "multipla_escolha", 2,
+    //         "Q1 tecnica, Q2 situacional",
+    //         payloadVaga, todas);
+    //     todas.AddRange(multiplas);
+    //
+    //     var dissertativas = await GerarLotePorTipo(
+    //         "dissertativa", 2,
+    //         "Q1 comportamental, Q2 tecnica",
+    //         payloadVaga, todas);
+    //     todas.AddRange(dissertativas);
+    //
+    //     return todas;
+    // }
+
     public async Task<List<QuestaoAgenteDto>> GerarQuestoes(object payloadVaga)
     {
         var todas = new List<QuestaoAgenteDto>();
 
-        var unicas = await GerarLotePorTipo(
-            "unica_escolha", 6,
-            "Q1 comportamental, Q2 tecnica, Q3 situacional, Q4 comportamental, Q5 tecnica, Q6 situacional",
+        var unicasParte1 = await GerarLotePorTipo(
+            "unica_escolha", 3,
+            "Q1 comportamental, Q2 tecnica, Q3 situacional",
             payloadVaga, todas);
-        todas.AddRange(unicas);
+        todas.AddRange(unicasParte1);
+
+        var unicasParte2 = await GerarLotePorTipo(
+            "unica_escolha", 3,
+            "Q1 comportamental, Q2 tecnica, Q3 situacional",
+            payloadVaga, todas);
+        todas.AddRange(unicasParte2);
 
         var multiplas = await GerarLotePorTipo(
             "multipla_escolha", 2,
@@ -158,8 +189,16 @@ public class NextAgentService
         todas.AddRange(dissertativas);
 
         return todas;
-    }
-
+    }    
+    
+    
+    
+    
+    
+    
+    
+    
+    
     /// <summary>
     /// Gera um lote homogêneo (um único tipo de questão) para garantir a distribuição
     /// 6/2/2 sem depender do modelo respeitar uma tabela mista.
@@ -397,6 +436,35 @@ public class NextAgentService
         };
 
     /// <summary>Grammar estruturada da operação evaluation_user.</summary>
+    // private static object CriarResponseFormatAvaliacao()
+    //     => new
+    //     {
+    //         type = "json_schema",
+    //         json_schema = new
+    //         {
+    //             name = "avaliacao_candidatura",
+    //             strict = true,
+    //             schema = new
+    //             {
+    //                 type = "object",
+    //                 properties = new Dictionary<string, object>
+    //                 {
+    //                     ["nota_geral"] = new Dictionary<string, object>
+    //                     {
+    //                         ["type"] = "integer",
+    //                         ["minimum"] = 0,
+    //                         ["maximum"] = 100
+    //                     },
+    //                     ["comentario_respostas"] = new Dictionary<string, object> { ["type"] = "string" },
+    //                     ["comentario_curriculo"] = new Dictionary<string, object> { ["type"] = "string" }
+    //                 },
+    //                 required = new[] { "nota_geral", "comentario_respostas", "comentario_curriculo" }
+    //             }
+    //         }
+    //     };
+
+    
+    
     private static object CriarResponseFormatAvaliacao()
         => new
         {
@@ -416,14 +484,26 @@ public class NextAgentService
                             ["minimum"] = 0,
                             ["maximum"] = 100
                         },
-                        ["comentario_respostas"] = new Dictionary<string, object> { ["type"] = "string" },
-                        ["comentario_curriculo"] = new Dictionary<string, object> { ["type"] = "string" }
+                        ["comentario_respostas"] = new Dictionary<string, object>
+                        {
+                            ["type"] = "string",
+                            ["minLength"] = 15
+                        },
+                        ["comentario_curriculo"] = new Dictionary<string, object>
+                        {
+                            ["type"] = "string",
+                            ["minLength"] = 20
+                        }
                     },
                     required = new[] { "nota_geral", "comentario_respostas", "comentario_curriculo" }
                 }
             }
         };
-
+    
+    
+    
+    
+    
     /// <summary>
     /// Executa a operação no LM Studio com a grammar estruturada informada,
     /// extrai o JSON da resposta e delega a interpretação/validação para quem chamou.
@@ -449,7 +529,11 @@ public class NextAgentService
 
             if (tentativa > 1 && ultimoErro is not null)
             {
-                if (!string.IsNullOrWhiteSpace(conteudoAnterior))
+                var erroDeDuplicata =
+                    ultimoErro.Message.Contains("duplicadas", StringComparison.OrdinalIgnoreCase) ||
+                    ultimoErro.Message.Contains("repetida", StringComparison.OrdinalIgnoreCase);
+
+                if (!string.IsNullOrWhiteSpace(conteudoAnterior) && !erroDeDuplicata)
                     mensagens.Add(new { role = "assistant", content = conteudoAnterior });
 
                 mensagens.Add(new
@@ -461,16 +545,60 @@ public class NextAgentService
                 });
             }
 
+            var temperatura = tentativa switch
+            {
+                1 => 0.4,
+                2 => 0.65,
+                _ => 0.85
+            };
+
             var corpo = new Dictionary<string, object?>
             {
                 ["model"] = Modelo,
                 ["messages"] = mensagens,
-                ["temperature"] = 0.2,
+                ["temperature"] = temperatura,
                 ["max_tokens"] = 8192,
+                ["frequency_penalty"] = 0.4,
+                ["presence_penalty"] = 0.3,
                 ["stream"] = false,
                 ["response_format"] = responseFormat
             };
-
+        
+        
+        
+        // for (int tentativa = 1; tentativa <= MaxTentativas; tentativa++)
+        // {
+        //     var mensagens = new List<object>
+        //     {
+        //         new { role = "system", content = systemPrompt },
+        //         new { role = "user", content = userPayload }
+        //     };
+        //
+        //     if (tentativa > 1 && ultimoErro is not null)
+        //     {
+        //         if (!string.IsNullOrWhiteSpace(conteudoAnterior))
+        //             mensagens.Add(new { role = "assistant", content = conteudoAnterior });
+        //
+        //         mensagens.Add(new
+        //         {
+        //             role = "user",
+        //             content = $"A resposta anterior foi rejeitada na validação: {ultimoErro.Message} " +
+        //                       "Corrija exatamente esse problema, siga o schema e as regras do system prompt " +
+        //                       "e responda somente com o JSON."
+        //         });
+        //     }
+        //
+        //     // var corpo = new Dictionary<string, object?>
+        //     // {
+        //     //     ["model"] = Modelo,
+        //     //     ["messages"] = mensagens,
+        //     //     ["temperature"] = 0.2,
+        //     //     ["max_tokens"] = 8192,
+        //     //     ["stream"] = false,
+        //     //     ["response_format"] = responseFormat
+        //     // };
+            
+ 
             try
             {
                 var resposta = await _http.PostAsJsonAsync("/v1/chat/completions", corpo);
@@ -497,6 +625,16 @@ public class NextAgentService
 
         throw new DomainException($"O agente não retornou {descricaoRetorno} após {MaxTentativas} tentativas: {ultimoErro?.Message}");
     }
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
 
     /// <summary>Extrai o JSON da resposta (o modelo pode incluir prose ou code fences).</summary>
     private static List<QuestaoAgenteDto> ExtrairQuestoes(string? conteudo)

@@ -32,5 +32,6 @@ namespace NextHireAPI.Interfaces
 
         public Task RemoverUsuario(Usuario usuario);
         // public Task<List<Usuario>> ListarCandidatosResumo();
+        public Task<List<Usuario>> ListarGestoresPorEmpresa(int empresaId);
     }
 }

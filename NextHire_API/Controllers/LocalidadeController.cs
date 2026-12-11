@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using NextHire_API.DTOs.LocalidadeDTO;
 using NextHire_API.Exceptions;
@@ -19,6 +20,7 @@ namespace NextHire_API.Controllers
 
         /// <summary>Lista as 27 UFs do IBGE.</summary>
         [HttpGet("estados")]
+        [AllowAnonymous]
         public async Task<ActionResult<List<ListarEstadosDTO>>> ListarEstados(CancellationToken cancellationToken)
         {
             try
@@ -36,6 +38,7 @@ namespace NextHire_API.Controllers
         /// (trecho do nome da cidade, do estado ou da sigla).
         /// </summary>
         [HttpGet("cidades")]
+        [AllowAnonymous]
         public async Task<ActionResult<List<ListarCidadesDTO>>> ListarCidades(
             [FromQuery] string? uf,
             [FromQuery] string? termo,

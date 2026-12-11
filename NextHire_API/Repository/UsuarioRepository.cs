@@ -59,6 +59,14 @@ namespace NextHireAPI.Repository
             return funcionario;
         }
 
+
+        public async Task<List<Usuario>> ListarGestoresPorEmpresa(int empresaId)
+      => await _context.Usuario
+          .Include(u => u.Empresa)
+          .Where(u => u.Empresa.Any(e => e.EmpresaId == empresaId)
+                      && u.TipoUsuario == TipoUsuarioEnum.Gestor)
+          .ToListAsync();
+
         public async Task<Usuario> BuscarUsuarioPorEmail(string email)
             => await _context.Usuario
                 .Include(u => u.Empresa)

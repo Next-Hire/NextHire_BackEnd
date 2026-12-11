@@ -34,6 +34,16 @@ namespace NextHireAPI.Applications.Services
                 .ToList();
         }
 
+
+        public async Task<List<ListarFuncionarioDto>> ListarGestoresPorEmpresa(int empresaId)
+        {
+            List<Usuario> gestores = await _repository.ListarGestoresPorEmpresa(empresaId);
+
+            return gestores
+                .Select(varAux => UsuarioToDto.FuncionarioToDto(varAux))
+                .ToList();
+        }
+
         public async Task<List<ListarFuncionarioDto>> ListarFuncionariosPorEmpresa(int empresaId)
         {
             List<Usuario> funcionarios = await _repository.ListarFuncionariosPorEmpresaId(empresaId)

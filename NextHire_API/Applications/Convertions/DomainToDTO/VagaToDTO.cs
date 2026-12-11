@@ -8,6 +8,47 @@ namespace NextHire_API.Applications.Convertions
     {
         public static ListarVagaDto VagaToDto(Vaga vaga)
         {
+            // return new ListarVagaDto
+            // {
+            //     VagaId = vaga.VagaId,
+            //     NomeAnalista = vaga.AnalistaRhNavigation?.Nome ?? "Analista não encontrado",
+            //     AnalistaRh = vaga.AnalistaRh,
+            //     DataAbertura = (DateOnly)vaga.DataAbertura,
+            //     DataFechamento = vaga.DataFechamento,
+            //     Descricao = vaga.Descricao,
+            //     NomeEmpresa = vaga.Empresa?.Nome ?? "Empresa não encontrada",
+            //     EmpresaId = vaga.EmpresaId,
+            //     NomeArea = vaga.Setor.AreaOcupacao.Nome,
+            //     areaId = vaga.Setor.AreaOcupacaoId,
+            //     NomeSetor = vaga.Setor.Nome.ToUpper(),
+            //     SetorId = vaga.SetorId,
+            //     //? Para trabalhar com jsonb com o linq do EF Core
+            //     IdiomasDesejados = LerIdiomas(vaga.IdiomasDesejados),
+            //     StatusVaga = vaga.StatusVaga,
+            //     NivelPrioridade = vaga.NivelPrioridadeVaga.ToString().ToLowerInvariant(),
+            //     Remuneracao = vaga.Remuneracao,
+            //     TipoVaga = vaga.TipoVaga.ToString(),
+            //     TempoExperienciaDesejado = vaga.TempoExperienciaDesejado,
+            //     Titulo = vaga.Titulo,
+            //     cargo = vaga.Cargo,
+            //     localEndereco = vaga.LocalEndereco,
+            //     regimeContratual = NomeRegimeContratual(vaga.RegimeContratual),
+            //     modeloTrabalho = vaga.ModeloTrabalhoVaga.ToString(),
+            //     escalaTrabalho = vaga.EscalaVaga.ToString().TrimStart('_'),
+            //     habilidades = vaga.HabilidadeVaga?.Select(h => new HabilidadeDTO2
+            //     {
+            //         HabilidadeId = h.HabilidadeId,
+            //         Nome = h.Habilidade.Nome,
+            //         Codigo = h.Habilidade.Codigo,
+            //         NivelHabilidade = h.NivelHabilidade,
+            //         descricao = h.Habilidade.Descricao
+            //     }).ToList() ?? new(),
+            //     codHabilidade = vaga.HabilidadeVaga?.Select(h => h.Habilidade.Codigo).ToList() ?? new(),
+            //     totalIncritos = vaga.CurriculoVaga.Count()
+            // };
+            
+            
+            
             return new ListarVagaDto
             {
                 VagaId = vaga.VagaId,
@@ -18,11 +59,10 @@ namespace NextHire_API.Applications.Convertions
                 Descricao = vaga.Descricao,
                 NomeEmpresa = vaga.Empresa?.Nome ?? "Empresa não encontrada",
                 EmpresaId = vaga.EmpresaId,
-                NomeArea = vaga.Setor.AreaOcupacao.Nome,
-                areaId = vaga.Setor.AreaOcupacaoId,
-                NomeSetor = vaga.Setor.Nome.ToUpper(),
+                NomeArea = vaga.Setor?.AreaOcupacao?.Nome ?? "Área não encontrada",
+                areaId = vaga.Setor?.AreaOcupacaoId ?? 0,
+                NomeSetor = vaga.Setor?.Nome?.ToUpper() ?? "SETOR NÃO ENCONTRADO",
                 SetorId = vaga.SetorId,
-                //? Para trabalhar com jsonb com o linq do EF Core
                 IdiomasDesejados = LerIdiomas(vaga.IdiomasDesejados),
                 StatusVaga = vaga.StatusVaga,
                 NivelPrioridade = vaga.NivelPrioridadeVaga.ToString().ToLowerInvariant(),
@@ -38,13 +78,16 @@ namespace NextHire_API.Applications.Convertions
                 habilidades = vaga.HabilidadeVaga?.Select(h => new HabilidadeDTO2
                 {
                     HabilidadeId = h.HabilidadeId,
-                    Nome = h.Habilidade.Nome,
-                    Codigo = h.Habilidade.Codigo,
+                    Nome = h.Habilidade?.Nome ?? string.Empty,
+                    Codigo = h.Habilidade?.Codigo ?? string.Empty,
                     NivelHabilidade = h.NivelHabilidade,
-                    descricao = h.Habilidade.Descricao
+                    descricao = h.Habilidade?.Descricao ?? string.Empty
                 }).ToList() ?? new(),
-                codHabilidade = vaga.HabilidadeVaga?.Select(h => h.Habilidade.Codigo).ToList() ?? new(),
-                totalIncritos = vaga.CurriculoVaga.Count()
+                codHabilidade = vaga.HabilidadeVaga?
+                    .Where(h => h.Habilidade != null)
+                    .Select(h => h.Habilidade.Codigo)
+                    .ToList() ?? new(),
+                totalIncritos = vaga.CurriculoVaga?.Count ?? 0
             };
         }
 
@@ -129,8 +172,32 @@ namespace NextHire_API.Applications.Convertions
         //? Função para ler a string jsonb e retornar uma lista de strings
         //? Sem ela, o json vem porem com a sequencia de caracteres \u0022, que é o equivalente a aspas duplas
         //? e não é possível ler a lista de idiomas
-        private static List<string> LerIdiomas(string json)
+        // private static List<string> LerIdiomas(string json)
+        // {
+        //     try
+        //     {
+        //         var lista = JsonSerializer.Deserialize<List<string>>(json);
+        //         if (lista != null) return lista;
+        //     }
+        //     catch (JsonException) { }
+        //
+        //     //? caso esteja double-encoded: desembrulha a string e tenta de novo
+        //     try
+        //     {
+        //         var interno = JsonSerializer.Deserialize<string>(json);
+        //         if (interno != null)
+        //             return JsonSerializer.Deserialize<List<string>>(interno) ?? new();
+        //     }
+        //     catch (JsonException) { }
+        //
+        //     return new();
+        //}
+        
+        private static List<string> LerIdiomas(string? json)
         {
+            if (string.IsNullOrWhiteSpace(json))
+                return new();
+
             try
             {
                 var lista = JsonSerializer.Deserialize<List<string>>(json);
@@ -138,7 +205,6 @@ namespace NextHire_API.Applications.Convertions
             }
             catch (JsonException) { }
 
-            //? caso esteja double-encoded: desembrulha a string e tenta de novo
             try
             {
                 var interno = JsonSerializer.Deserialize<string>(json);

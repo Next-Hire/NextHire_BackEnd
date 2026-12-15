@@ -64,6 +64,7 @@ public partial class NextHireContext : DbContext
     public virtual DbSet<Usuario> Usuario { get; set; }
 
     public virtual DbSet<Vaga> Vaga { get; set; }
+    public virtual DbSet<VagaSalva> VagaSalva { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -232,6 +233,28 @@ public partial class NextHireContext : DbContext
                 .HasForeignKey(d => d.HabilidadeId)
                 .OnDelete(DeleteBehavior.ClientSetNull).HasConstraintName("avaliacao_habilidade_habilidade_id_fkey");
 
+        });
+        
+        modelBuilder.Entity<VagaSalva>(entity =>
+        {
+            entity.HasKey(e => new { e.CandidatoId, e.VagaId }).HasName("pk_vaga_salva");
+            entity.ToTable("vaga_salva", "public");
+            entity.Property(e => e.CandidatoId).HasColumnName("candidato_id");
+            entity.Property(e => e.VagaId).HasColumnName("vaga_id");
+            entity.Property(e => e.DataSalva)
+                .HasDefaultValueSql("CURRENT_TIMESTAMP")
+                .HasColumnType("timestamp without time zone")
+                .HasColumnName("data_salva");
+
+            entity.HasOne(d => d.Candidato).WithMany()
+                .HasForeignKey(d => d.CandidatoId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("vaga_salva_candidato_id_fkey");
+
+            entity.HasOne(d => d.Vaga).WithMany()
+                .HasForeignKey(d => d.VagaId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("vaga_salva_vaga_id_fkey");
         });
 
         modelBuilder.Entity<CandidatoProcessoSeletivo>(entity =>

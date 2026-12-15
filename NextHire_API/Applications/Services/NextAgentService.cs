@@ -1,5 +1,7 @@
+using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
+using Microsoft.Extensions.Configuration;
 using NextHire_API.Domains;
 using NextHire_API.DTOs.AvaliacaoAgenteDTO;
 using NextHire_API.DTOs.QuestaoDTO;
@@ -9,19 +11,20 @@ namespace NextHire_API.Applications.Services;
 
 /// <summary>
 /// Cliente do Next Agent: consome diretamente o LM Studio (API compatível OpenAI)
-/// para gerar questões da vaga. NÃO usar gateway do OpenClaw como intermediário
-/// (harness de tools induz o modelo de 7B a invocar a operação como ferramenta).
-/// Os system prompts vêm dos arquivos versionados em Config/NextAgent/ (pacote
-/// de integração do agente), com fallback embutido. A requisição usa response_format
-/// json_schema (grammar estruturada): garante JSON parseável e a quantidade exata
-/// de questões; a validação abaixo cobre alternativas, gabarito e duplicatas,
-/// repetindo a chamada até 3 vezes (modelo estocástico).
+/// para gerar questões da vaga e avaliar candidaturas, com fallback opcional para Groq.
 /// </summary>
 public class NextAgentService
 {
     private readonly HttpClient _http;
+    private readonly IConfiguration? _config;
 
-    private const string Modelo = "qwen2.5-7b-instruct";
+    private static readonly SemaphoreSlim _lmStudioLock = new(1, 1);
+    // private const string Modelo = "qwen2.5-7b-instruct";
+    private const string Modelo = "phi-4-mini-instruct";
+
+    private const string ModeloMicrosoft = "phi-4-mini-instruct";
+    private const string ModeloGroqFallback = "qwen/qwen3.8-27b";
+    private const string UrlGroqCompletions = "https://api.groq.com/openai/v1/chat/completions";
     private const int MaxTentativas = 3;
 
     /// <summary>Pasta (relativa à saída do build) com os arquivos de config do agente.</summary>
@@ -128,38 +131,15 @@ public class NextAgentService
         - Cite only items present in the received data. Never invent question numbers, answers, experiences, technologies or facts.
         """;
 
-    public NextAgentService(HttpClient http)
-        => _http = http;
+    public NextAgentService(HttpClient http, IConfiguration? config = null)
+    {
+        _http = http;
+        _config = config;
+    }
 
     /// <summary>
     /// Operação generate_question: 10 questões geradas por tipo (6 única, 2 múltipla, 2 dissertativa).
-    /// Lotes por tipo tornam o formato determinístico mesmo com um modelo local pequeno.
     /// </summary>
-    // public async Task<List<QuestaoAgenteDto>> GerarQuestoes(object payloadVaga)
-    // {
-    //     var todas = new List<QuestaoAgenteDto>();
-    //
-    //     var unicas = await GerarLotePorTipo(
-    //         "unica_escolha", 6,
-    //         "Q1 comportamental, Q2 tecnica, Q3 situacional, Q4 comportamental, Q5 tecnica, Q6 situacional",
-    //         payloadVaga, todas);
-    //     todas.AddRange(unicas);
-    //
-    //     var multiplas = await GerarLotePorTipo(
-    //         "multipla_escolha", 2,
-    //         "Q1 tecnica, Q2 situacional",
-    //         payloadVaga, todas);
-    //     todas.AddRange(multiplas);
-    //
-    //     var dissertativas = await GerarLotePorTipo(
-    //         "dissertativa", 2,
-    //         "Q1 comportamental, Q2 tecnica",
-    //         payloadVaga, todas);
-    //     todas.AddRange(dissertativas);
-    //
-    //     return todas;
-    // }
-
     public async Task<List<QuestaoAgenteDto>> GerarQuestoes(object payloadVaga)
     {
         var todas = new List<QuestaoAgenteDto>();
@@ -189,20 +169,8 @@ public class NextAgentService
         todas.AddRange(dissertativas);
 
         return todas;
-    }    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    /// <summary>
-    /// Gera um lote homogêneo (um único tipo de questão) para garantir a distribuição
-    /// 6/2/2 sem depender do modelo respeitar uma tabela mista.
-    /// </summary>
+    }
+
     private async Task<List<QuestaoAgenteDto>> GerarLotePorTipo(
         string tipoEsperado,
         int quantidade,
@@ -273,7 +241,8 @@ public class NextAgentService
 
                 return questoes;
             },
-            descricaoRetorno: "questões válidas");
+            descricaoRetorno: "questões válidas",
+            maxTokens: 2500);
     }
 
     /// <summary>Operação generate_more_question: 5 questões novas sem repetir as existentes.</summary>
@@ -289,7 +258,9 @@ public class NextAgentService
 
         return await ChamarAgenteAsync(
             CarregarPromptConfig("system-prompt-generate-more-questions.md", PromptGerarMaisQuestoes),
-            payload, quantidadeEsperada: 5);
+            payload,
+            quantidadeEsperada: 5,
+            maxTokens: 3500);
     }
 
     /// <summary>
@@ -314,18 +285,15 @@ public class NextAgentService
                 ValidarAvaliacao(avaliacao);
                 return avaliacao;
             },
-            descricaoRetorno: "avaliação válida");
+            descricaoRetorno: "avaliação válida",
+            maxTokens: 700,
+            timeoutLocal: TimeSpan.FromSeconds(45));
     }
 
     // ======================================================================
-    // Chamada HTTP + validação obrigatória com retry
+    // Chamada HTTP + validação obrigatória com retry e fallback Groq
     // ======================================================================
 
-    /// <summary>
-    /// Carrega o system prompt da config versionada do Next Agent
-    /// (arquivos .md do pacote de integração, copiados para a saída do build).
-    /// Se o arquivo não existir, usa o prompt embutido como fallback.
-    /// </summary>
     private static string CarregarPromptConfig(string nomeArquivo, string fallback)
     {
         try
@@ -351,7 +319,11 @@ public class NextAgentService
         return fallback;
     }
 
-    private async Task<List<QuestaoAgenteDto>> ChamarAgenteAsync(string systemPrompt, string userPayload, int quantidadeEsperada)
+    private async Task<List<QuestaoAgenteDto>> ChamarAgenteAsync(
+        string systemPrompt,
+        string userPayload,
+        int quantidadeEsperada,
+        int maxTokens = 3500)
         => await ChamarComValidacaoAsync(
             systemPrompt,
             userPayload,
@@ -362,13 +334,9 @@ public class NextAgentService
                 ValidarQuestoes(questoes, quantidadeEsperada);
                 return questoes;
             },
-            descricaoRetorno: "questões válidas");
+            descricaoRetorno: "questões válidas",
+            maxTokens: maxTokens);
 
-    /// <summary>
-    /// Grammar estruturada das operações de geração de questões:
-    /// garante JSON parseável e a quantidade exata de questões (minItems/maxItems).
-    /// A validação em código cobre o restante (alternativas, gabarito).
-    /// </summary>
     private static object CriarResponseFormatQuestoes(int quantidadeEsperada)
         => new
         {
@@ -435,36 +403,6 @@ public class NextAgentService
             }
         };
 
-    /// <summary>Grammar estruturada da operação evaluation_user.</summary>
-    // private static object CriarResponseFormatAvaliacao()
-    //     => new
-    //     {
-    //         type = "json_schema",
-    //         json_schema = new
-    //         {
-    //             name = "avaliacao_candidatura",
-    //             strict = true,
-    //             schema = new
-    //             {
-    //                 type = "object",
-    //                 properties = new Dictionary<string, object>
-    //                 {
-    //                     ["nota_geral"] = new Dictionary<string, object>
-    //                     {
-    //                         ["type"] = "integer",
-    //                         ["minimum"] = 0,
-    //                         ["maximum"] = 100
-    //                     },
-    //                     ["comentario_respostas"] = new Dictionary<string, object> { ["type"] = "string" },
-    //                     ["comentario_curriculo"] = new Dictionary<string, object> { ["type"] = "string" }
-    //                 },
-    //                 required = new[] { "nota_geral", "comentario_respostas", "comentario_curriculo" }
-    //             }
-    //         }
-    //     };
-
-    
-    
     private static object CriarResponseFormatAvaliacao()
         => new
         {
@@ -473,170 +411,196 @@ public class NextAgentService
             {
                 name = "avaliacao_candidatura",
                 strict = true,
-                schema = new
+                schema = new Dictionary<string, object>
                 {
-                    type = "object",
-                    properties = new Dictionary<string, object>
+                    ["type"] = "object",
+                    ["additionalProperties"] = false,
+                    ["properties"] = new Dictionary<string, object>
                     {
                         ["nota_geral"] = new Dictionary<string, object>
                         {
-                            ["type"] = "integer",
-                            ["minimum"] = 0,
-                            ["maximum"] = 100
+                            ["type"] = "integer"
                         },
                         ["comentario_respostas"] = new Dictionary<string, object>
                         {
-                            ["type"] = "string",
-                            ["minLength"] = 15
+                            ["type"] = "string"
                         },
                         ["comentario_curriculo"] = new Dictionary<string, object>
                         {
-                            ["type"] = "string",
-                            ["minLength"] = 20
+                            ["type"] = "string"
                         }
                     },
-                    required = new[] { "nota_geral", "comentario_respostas", "comentario_curriculo" }
+                    ["required"] = new[] { "nota_geral", "comentario_respostas", "comentario_curriculo" }
                 }
             }
         };
-    
-    
-    
-    
-    
-    /// <summary>
-    /// Executa a operação no LM Studio com a grammar estruturada informada,
-    /// extrai o JSON da resposta e delega a interpretação/validação para quem chamou.
-    /// Repete até MaxTentativas (modelo estocástico).
-    /// </summary>
+
     private async Task<T> ChamarComValidacaoAsync<T>(
         string systemPrompt,
         string userPayload,
         object responseFormat,
         Func<string?, T> interpretar,
-        string descricaoRetorno)
+        string descricaoRetorno,
+        int maxTokens = 2048,
+        TimeSpan? timeoutLocal = null)
     {
         Exception? ultimoErro = null;
         string? conteudoAnterior = null;
 
-        for (int tentativa = 1; tentativa <= MaxTentativas; tentativa++)
+        await _lmStudioLock.WaitAsync(CancellationToken.None);
+        try
         {
-            var mensagens = new List<object>
+            for (int tentativa = 1; tentativa <= MaxTentativas; tentativa++)
             {
-                new { role = "system", content = systemPrompt },
-                new { role = "user", content = userPayload }
-            };
-
-            if (tentativa > 1 && ultimoErro is not null)
-            {
-                var erroDeDuplicata =
-                    ultimoErro.Message.Contains("duplicadas", StringComparison.OrdinalIgnoreCase) ||
-                    ultimoErro.Message.Contains("repetida", StringComparison.OrdinalIgnoreCase);
-
-                if (!string.IsNullOrWhiteSpace(conteudoAnterior) && !erroDeDuplicata)
-                    mensagens.Add(new { role = "assistant", content = conteudoAnterior });
-
-                mensagens.Add(new
+                var mensagens = new List<object>
                 {
-                    role = "user",
-                    content = $"A resposta anterior foi rejeitada na validação: {ultimoErro.Message} " +
-                              "Corrija exatamente esse problema, siga o schema e as regras do system prompt " +
-                              "e responda somente com o JSON."
-                });
+                    new { role = "system", content = systemPrompt },
+                    new { role = "user", content = userPayload }
+                };
+
+                if (tentativa > 1 && ultimoErro is not null)
+                {
+                    var erroDeDuplicata =
+                        ultimoErro.Message.Contains("duplicadas", StringComparison.OrdinalIgnoreCase) ||
+                        ultimoErro.Message.Contains("repetida", StringComparison.OrdinalIgnoreCase);
+
+                    if (!string.IsNullOrWhiteSpace(conteudoAnterior) && !erroDeDuplicata)
+                        mensagens.Add(new { role = "assistant", content = conteudoAnterior });
+
+                    mensagens.Add(new
+                    {
+                        role = "user",
+                        content = $"A resposta anterior foi rejeitada na validação: {ultimoErro.Message} " +
+                                  "Corrija exatamente esse problema, siga o schema e as regras do system prompt " +
+                                  "e responda somente com o JSON."
+                    });
+                }
+
+                var temperatura = tentativa switch
+                {
+                    1 => 0.4,
+                    2 => 0.65,
+                    _ => 0.85
+                };
+
+                var corpo = new Dictionary<string, object?>
+                {
+                    ["model"] = Modelo,
+                    ["messages"] = mensagens,
+                    ["temperature"] = temperatura,
+                    ["max_tokens"] = maxTokens,
+                    ["frequency_penalty"] = 0.4,
+                    ["presence_penalty"] = 0.3,
+                    ["stream"] = false,
+                    ["response_format"] = responseFormat
+                };
+
+                try
+                {
+                    using var ctsLocal = new CancellationTokenSource(timeoutLocal ?? TimeSpan.FromMinutes(4));
+                    var resposta = await _http.PostAsJsonAsync("/v1/chat/completions", corpo, ctsLocal.Token);
+                    resposta.EnsureSuccessStatusCode();
+
+                    var completions = await resposta.Content.ReadFromJsonAsync<JsonElement>(JsonOptions, ctsLocal.Token);
+                    var conteudo = completions
+                        .GetProperty("choices")[0]
+                        .GetProperty("message")
+                        .GetProperty("content")
+                        .GetString();
+
+                    conteudoAnterior = conteudo;
+                    Console.WriteLine($"[NextAgent] Resposta bruta: {(conteudo?.Length > 4000 ? conteudo[..4000] : conteudo)}");
+                    return interpretar(conteudo);
+                }
+                catch (OperationCanceledException ex)
+                {
+                    ultimoErro = new TimeoutException("Tempo limite excedido aguardando resposta do LM Studio.", ex);
+                    Console.WriteLine($"[NextAgent] Timeout na tentativa {tentativa}/{MaxTentativas}. Interrompendo retries locais.");
+                    break;
+                }
+                catch (HttpRequestException ex)
+                {
+                    ultimoErro = ex;
+                    Console.WriteLine($"[NextAgent] Falha de conexão com o LM Studio: {ex.Message}. Interrompendo retries locais.");
+                    break;
+                }
+                catch (Exception ex)
+                {
+                    ultimoErro = ex;
+                    Console.WriteLine($"[NextAgent] Tentativa {tentativa}/{MaxTentativas} falhou: {ex.Message}");
+                    await Task.Delay(500 * tentativa, CancellationToken.None);
+                }
             }
+        }
+        finally
+        {
+            _lmStudioLock.Release();
+        }
 
-            var temperatura = tentativa switch
-            {
-                1 => 0.4,
-                2 => 0.65,
-                _ => 0.85
-            };
-
-            var corpo = new Dictionary<string, object?>
-            {
-                ["model"] = Modelo,
-                ["messages"] = mensagens,
-                ["temperature"] = temperatura,
-                ["max_tokens"] = 8192,
-                ["frequency_penalty"] = 0.4,
-                ["presence_penalty"] = 0.3,
-                ["stream"] = false,
-                ["response_format"] = responseFormat
-            };
-        
-        
-        
-        // for (int tentativa = 1; tentativa <= MaxTentativas; tentativa++)
-        // {
-        //     var mensagens = new List<object>
-        //     {
-        //         new { role = "system", content = systemPrompt },
-        //         new { role = "user", content = userPayload }
-        //     };
-        //
-        //     if (tentativa > 1 && ultimoErro is not null)
-        //     {
-        //         if (!string.IsNullOrWhiteSpace(conteudoAnterior))
-        //             mensagens.Add(new { role = "assistant", content = conteudoAnterior });
-        //
-        //         mensagens.Add(new
-        //         {
-        //             role = "user",
-        //             content = $"A resposta anterior foi rejeitada na validação: {ultimoErro.Message} " +
-        //                       "Corrija exatamente esse problema, siga o schema e as regras do system prompt " +
-        //                       "e responda somente com o JSON."
-        //         });
-        //     }
-        //
-        //     // var corpo = new Dictionary<string, object?>
-        //     // {
-        //     //     ["model"] = Modelo,
-        //     //     ["messages"] = mensagens,
-        //     //     ["temperature"] = 0.2,
-        //     //     ["max_tokens"] = 8192,
-        //     //     ["stream"] = false,
-        //     //     ["response_format"] = responseFormat
-        //     // };
-            
- 
+        // Fallback automático para o Groq caso exista API key configurada
+        var groqKey = ObterGroqApiKey();
+        if (!string.IsNullOrWhiteSpace(groqKey))
+        {
             try
             {
-                var resposta = await _http.PostAsJsonAsync("/v1/chat/completions", corpo);
-                resposta.EnsureSuccessStatusCode();
-
-                var completions = await resposta.Content.ReadFromJsonAsync<JsonElement>(JsonOptions);
-                var conteudo = completions
-                    .GetProperty("choices")[0]
-                    .GetProperty("message")
-                    .GetProperty("content")
-                    .GetString();
-
-                conteudoAnterior = conteudo;
-                Console.WriteLine($"[NextAgent] Resposta bruta: {(conteudo?.Length > 4000 ? conteudo[..4000] : conteudo)}");
-                return interpretar(conteudo);
+                Console.WriteLine("[NextAgent] Acionando fallback via Groq...");
+                var conteudoGroq = await ChamarGroqFallbackAsync(groqKey, systemPrompt, userPayload, maxTokens);
+                return interpretar(conteudoGroq);
             }
             catch (Exception ex)
             {
                 ultimoErro = ex;
-                Console.WriteLine($"[NextAgent] Tentativa {tentativa}/{MaxTentativas} falhou: {ex.Message}");
-                await Task.Delay(500 * tentativa);
+                Console.WriteLine($"[NextAgent] Fallback Groq falhou: {ex.Message}");
             }
         }
 
-        throw new DomainException($"O agente não retornou {descricaoRetorno} após {MaxTentativas} tentativas: {ultimoErro?.Message}");
+        throw new DomainException($"O agente não retornou {descricaoRetorno}: {ultimoErro?.Message}");
     }
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
 
-    /// <summary>Extrai o JSON da resposta (o modelo pode incluir prose ou code fences).</summary>
+    private string? ObterGroqApiKey()
+        =>  
+           Environment.GetEnvironmentVariable("GROQ_API_KEY");
+
+    private async Task<string?> ChamarGroqFallbackAsync(
+        string apiKey,
+        string systemPrompt,
+        string userPayload,
+        int maxTokens)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Post, UrlGroqCompletions);
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", apiKey);
+        request.Content = JsonContent.Create(new
+        {
+            model = ModeloGroqFallback,
+            messages = new object[]
+            {
+                new { role = "system", content = systemPrompt },
+                new { role = "user", content = userPayload }
+            },
+            temperature = 0.3,
+            max_tokens = Math.Max(maxTokens, 2048),
+            response_format = new { type = "json_object" }
+        });
+
+        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(45));
+        using var response = await _http.SendAsync(request, cts.Token);
+        response.EnsureSuccessStatusCode();
+
+        var completions = await response.Content.ReadFromJsonAsync<JsonElement>(JsonOptions, cts.Token);
+        var conteudo = completions
+            .GetProperty("choices")[0]
+            .GetProperty("message")
+            .GetProperty("content")
+            .GetString();
+
+        Console.WriteLine($"[NextAgent] Resposta bruta (Groq): {(conteudo?.Length > 4000 ? conteudo[..4000] : conteudo)}");
+        return conteudo;
+    }
+
+    // ======================================================================
+    // Extração e validação das respostas
+    // ======================================================================
+
     private static List<QuestaoAgenteDto> ExtrairQuestoes(string? conteudo)
     {
         if (string.IsNullOrWhiteSpace(conteudo))
@@ -657,7 +621,6 @@ public class NextAgentService
         return resposta.questoes;
     }
 
-    /// <summary>Extrai o JSON da avaliação (o modelo pode incluir prose ou code fences).</summary>
     private static AvaliacaoAgenteDto ExtrairAvaliacao(string? conteudo)
     {
         if (string.IsNullOrWhiteSpace(conteudo))
@@ -678,10 +641,6 @@ public class NextAgentService
         return avaliacao;
     }
 
-    /// <summary>
-    /// Validação obrigatória da avaliação (modelo estocástico):
-    /// nota_geral inteiro entre 0 e 100 e os dois comentários preenchidos.
-    /// </summary>
     private static void ValidarAvaliacao(AvaliacaoAgenteDto avaliacao)
     {
         if (avaliacao.nota_geral is < 0 or > 100)
@@ -694,18 +653,6 @@ public class NextAgentService
             throw new Exception("Avaliação sem comentário sobre o currículo.");
     }
 
-    /// <summary>
-    /// Validação obrigatória (modelo estocástico):
-    /// 1. quantidade exata de questões;
-    /// 2. nº de alternativas por tipo (unica/multipla = 5, verdadeiro_falso = 2, dissertativa = 0);
-    /// 3. classificacao_questao, tipo_questao e dificuldade dentro dos enums;
-    /// 4. regras de gabarito (1 correta em unica/vf; 1 a 4 em multipla);
-    /// 5. sem textos duplicados no lote.
-    /// </summary>
-    /// <summary>
-    /// O modelo insiste em prefixar V/F com "Verdadeiro ou falso:"; removemos o prefixo
-    /// para manter o enunciado como afirmação declarativa (sem perder conteúdo).
-    /// </summary>
     private static string RemoverPrefixoVerdadeiroFalso(string? texto)
     {
         var normalizado = (texto ?? string.Empty).Trim();
@@ -749,8 +696,7 @@ public class NextAgentService
             var totalCorretas = questao.alternativas.Count(a => a.alternativa_correta == true);
             var textoNormalizado = RemoverPrefixoVerdadeiroFalso(questao.texto_questao);
             questao.texto_questao = textoNormalizado;
-            // dissertativa com alternativas vazias (ex.: [{}]) é um ruído comum do modelo;
-            // limpamos em vez de rejeitar o lote inteiro.
+
             if (tipo == TipoQuestaoEnum.Dissertativa
                 && questao.alternativas.All(a => string.IsNullOrWhiteSpace(a.texto_alternativa)))
             {
@@ -849,7 +795,6 @@ public class NextAgentService
                 .Select(q => ConverterTipoQuestao(q.tipo_questao))
                 .ToList();
 
-            // Conta nos itens do lote (um HashSet contaria apenas os tipos distintos).
             var totalUnica = tiposLote.Count(t => t == TipoQuestaoEnum.UnicaEscolha);
             var totalMultipla = tiposLote.Count(t => t == TipoQuestaoEnum.MultiplaEscolha);
             var totalDissertativa = tiposLote.Count(t => t == TipoQuestaoEnum.Dissertativa);
@@ -871,11 +816,6 @@ public class NextAgentService
             throw new Exception("Agente retornou questões duplicadas no lote.");
     }
 
-    // ======================================================================
-    // Conversão das strings técnicas do agente para os enums do PostgreSQL
-    // (Enum.TryParse não resolve: os PgName usam underscore)
-    // ======================================================================
-
     public static TipoQuestaoEnum ConverterTipoQuestao(string valor)
         => valor.Trim().ToLowerInvariant() switch
         {
@@ -895,7 +835,6 @@ public class NextAgentService
             _ => throw new DomainException($"classificacao_questao inválida: {valor}. Valores aceitos: comportamental, tecnica, situacional.")
         };
 
-    /// <summary>Converte o enum do banco para a string técnica do contrato do agente.</summary>
     public static string ConverterTipoQuestaoParaString(TipoQuestaoEnum tipo)
         => tipo switch
         {

@@ -245,6 +245,10 @@ builder.Services.AddScoped<AnotacaoService>();
 builder.Services.AddScoped<ICurriculoVagaRepository, CurriculoVagaRepository>();
 builder.Services.AddScoped<CurriculoVagaService>();
 
+
+builder.Services.AddScoped<IVagaSalvaRepository, VagaSalvaRepository>();
+builder.Services.AddScoped<VagaSalvaService>();
+
 builder.Services.AddScoped<EmpresaService>();
 builder.Services.AddScoped<IEmpresaRepository, EmpresaRepository>();
 
@@ -324,11 +328,17 @@ builder.Services.AddScoped<AvaliacaoHabilidadeService>();
 // Questao (Next Agent)
 builder.Services.AddScoped<IQuestaoRepository, QuestaoRepository>();
 builder.Services.AddScoped<QuestaoService>();
+// builder.Services.AddHttpClient<NextAgentService>(client =>
+// {
+//     var url = Environment.GetEnvironmentVariable("LMSTUDIO_URL") ?? "http://localhost:1235";
+//     client.BaseAddress = new Uri(url);
+//     // Geração de 10 questões com grammar estruturada no LM Studio pode levar ~2 min
+//     client.Timeout = TimeSpan.FromMinutes(5);
+// });
+
 builder.Services.AddHttpClient<NextAgentService>(client =>
 {
-    var url = Environment.GetEnvironmentVariable("LMSTUDIO_URL") ?? "http://localhost:1235";
-    client.BaseAddress = new Uri(url);
-    // Geração de 10 questões com grammar estruturada no LM Studio pode levar ~2 min
+    client.BaseAddress = new Uri(builder.Configuration["NextAgent:BaseUrl"] ?? "http://localhost:1235");
     client.Timeout = TimeSpan.FromMinutes(5);
 });
 

@@ -15,11 +15,23 @@ namespace NextHire_API.Applications.Services
     {
         private readonly ICurriculoVagaRepository _repository;
         private readonly NotificationService _notifications;
+        //adicionando ProcessoSeletivo ao cadastrar na vaga
 
-        public CurriculoVagaService(ICurriculoVagaRepository repository, NotificationService notifications)
+        private readonly IProcessoSeletivoCandidatoRepository _candidatoRepository; 
+        private readonly IProcessoSeletivoRepository _processoSeletivoRepository;
+        private readonly ICurriculoCandidatoRepository _curriculoRepository;
+        private readonly IVagaRepository _vagaRepository;
+
+        public CurriculoVagaService(ICurriculoVagaRepository repository, NotificationService notifications, IProcessoSeletivoCandidatoRepository candidatoRepository, IProcessoSeletivoRepository processoSeletivoRepository,
+            ICurriculoCandidatoRepository curriculoRepository,
+            IVagaRepository vagaRepository)
         {
             _repository = repository;
             _notifications = notifications;
+            _candidatoRepository = candidatoRepository;
+            _processoSeletivoRepository = processoSeletivoRepository;
+            _curriculoRepository = curriculoRepository;
+            _vagaRepository = vagaRepository;
         }
 
         public async Task<List<ListarCurriculoVagaDto>> ListarTodasAsCandidaturasPorEmpresaId(int empresaId)
@@ -49,23 +61,129 @@ namespace NextHire_API.Applications.Services
             return vagas.Select(v => VagaToDTO.VagaToDto(v)).ToList();
         }
 
+        // public async Task EfetuarCandidatura(int curriculoId, int vagaId)
+        // {
+        //     if (curriculoId <= 0)
+        //         throw new DomainException("Selecione um curriculo para prosseguir");
+        //
+        //     if (vagaId <= 0)
+        //         throw new DomainException("Vaga não encontrada");
+        //     bool curriculoExiste = await _repository.curriculoExiste(curriculoId);
+        //     if (!curriculoExiste)
+        //         throw new DomainException(
+        //             "Curriculo não encontrado. Cadastre seu curriculo para efetuar a sua candidatura");
+        //     //TODO Validar possiveis nulos para a query
+        //     await _repository.CadastrarCurriculoVaga(curriculoId, vagaId);
+        //
+        //     try { await _notifications.CandidaturaRecebida(curriculoId, vagaId); }
+        //     catch (Exception) { }
+        // }
+        
+        // public async Task EfetuarCandidatura(int curriculoId, int vagaId)
+        // {
+        //     if (curriculoId <= 0)
+        //         throw new DomainException("Selecione um curriculo para prosseguir");
+        //
+        //     if (vagaId <= 0)
+        //         throw new DomainException("Vaga não encontrada");
+        //
+        //     // Busca o currículo para obter o CandidatoId (ajuste o nome da propriedade se for UsuarioId)
+        //     var curriculo = await _curriculoRepository.BuscarCurriculoPorId(curriculoId)
+        //                     ?? throw new DomainException("Curriculo não encontrado. Cadastre seu curriculo para efetuar a sua candidatura");
+        //
+        //     await _repository.CadastrarCurriculoVaga(curriculoId, vagaId);
+        //
+        //     // --- ENCAIXE DO PROCESSO SELETIVO ---
+        //     var processo = await _processoSeletivoRepository.BuscarProcessoSeletivoPorId(vagaId);
+        //
+        //     if (processo == null)
+        //     {
+        //         var vaga = await _vagaRepository.BuscarPorId(vagaId)
+        //                    ?? throw new DomainException("Vaga não encontrada.");
+        //
+        //         processo = await _processoSeletivoRepository.AdicionarProcessoSeletivo(new ProcessoSeletivo
+        //         {
+        //             VagaId = vagaId,
+        //             TituloProcesso = $"Processo Seletivo - {vaga.Titulo}",
+        //             DataAbertura = DateOnly.FromDateTime(DateTime.UtcNow),
+        //             StatusProcessoSeletivo = true
+        //         });
+        //     }
+        //
+        //     var jaVinculado = await _candidatoRepository.BuscarPorId(curriculo.CandidatoId, processo.ProcessoSeletivoId);
+        //
+        //     if (jaVinculado == null)
+        //     {
+        //         await _candidatoRepository.AdicionarCandidatoProcesso(new CandidatoProcessoSeletivo
+        //         {
+        //             CandidatoId = curriculo.CandidatoId,
+        //             ProcessoSeletivoId = processo.ProcessoSeletivoId,
+        //             StatusRelacao = StatusRelacaoEnum.Considera
+        //         });
+        //     }
+        //     // ------------------------------------
+        //
+        //     try { await _notifications.CandidaturaRecebida(curriculoId, vagaId); }
+        //     catch (Exception) { }
+        // }
+        
         public async Task EfetuarCandidatura(int curriculoId, int vagaId)
+    {
+        if (curriculoId <= 0)
+            throw new DomainException("Selecione um curriculo para prosseguir");
+
+        if (vagaId <= 0)
+            throw new DomainException("Vaga não encontrada");
+
+        var curriculo = await _curriculoRepository.BuscarCurriculoPorId(curriculoId)
+            ?? throw new DomainException("Curriculo não encontrado. Cadastre seu curriculo para efetuar a sua candidatura");
+
+        var vaga = await _vagaRepository.BuscarPorId(vagaId)
+            ?? throw new DomainException("Vaga não encontrada.");
+
+        // 1. Verifica se já existe em curriculo_vaga antes de tentar inserir de novo
+        var inscritosVaga = await _repository.ListarCandidatosPorVagaId(vagaId);
+        bool jaEmCurriculoVaga = inscritosVaga.Any(c => c.CurriculoId == curriculoId);
+
+        if (!jaEmCurriculoVaga)
         {
-            if (curriculoId <= 0)
-                throw new DomainException("Selecione um curriculo para prosseguir");
-
-            if (vagaId <= 0)
-                throw new DomainException("Vaga não encontrada");
-            bool curriculoExiste = await _repository.curriculoExiste(curriculoId);
-            if (!curriculoExiste)
-                throw new DomainException(
-                    "Curriculo não encontrado. Cadastre seu curriculo para efetuar a sua candidatura");
-            //TODO Validar possiveis nulos para a query
             await _repository.CadastrarCurriculoVaga(curriculoId, vagaId);
-
-            try { await _notifications.CandidaturaRecebida(curriculoId, vagaId); }
-            catch (Exception) { }
         }
+
+        // 2. Busca ou cria o Processo Seletivo da vaga
+        var processo = await _processoSeletivoRepository.BuscarPorVagaId(vagaId);
+
+        if (processo == null)
+        {
+            await _processoSeletivoRepository.AdicionarProcessoSeletivo(new ProcessoSeletivo
+            {
+                VagaId = vagaId,
+                TituloProcesso = $"Processo Seletivo - {vaga.Titulo}",
+                DataAbertura = DateOnly.FromDateTime(DateTime.UtcNow),
+                StatusProcessoSeletivo = true
+            });
+
+            // Rebusca pelo VagaId para garantir o ProcessoSeletivoId gerado pelo banco
+            processo = await _processoSeletivoRepository.BuscarPorVagaId(vagaId)
+                ?? throw new DomainException("Não foi possível criar o processo seletivo da vaga.");
+        }
+
+        // 3. Vincula ao processo seletivo (recuperando inscrições que ficaram pela metade)
+        var vinculoExistente = await _candidatoRepository.BuscarPorId(curriculo.CandidatoId, processo.ProcessoSeletivoId);
+
+        if (vinculoExistente != null)
+            throw new DomainException("Você já está candidatado a esta vaga.");
+
+        await _candidatoRepository.AdicionarCandidatoProcesso(new CandidatoProcessoSeletivo
+        {
+            CandidatoId = curriculo.CandidatoId,
+            ProcessoSeletivoId = processo.ProcessoSeletivoId,
+            StatusRelacao = StatusRelacaoEnum.Considera
+        });
+
+        try { await _notifications.CandidaturaRecebida(curriculoId, vagaId); }
+        catch (Exception) { }
+    }
 
         public async Task CancelarCandidatura(int curriculoId, int vagaId)
         {

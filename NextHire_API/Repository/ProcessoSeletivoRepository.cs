@@ -110,6 +110,11 @@ namespace NextHire_API.Repository
                 await _context.SaveChangesAsync();
                 return true;
             }
+            
+            public async Task<ProcessoSeletivo?> BuscarPorVagaId(int vagaId)
+                => await _context.ProcessoSeletivo
+                    .Include(p => p.Vaga)
+                    .FirstOrDefaultAsync(p => p.VagaId == vagaId);
 
         public async Task<List<ProcessoSeletivo>> ListarProcessosSeletivosPorStatus(bool status)
         {

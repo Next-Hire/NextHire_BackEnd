@@ -47,10 +47,14 @@ public class AvaliacaoAgenteService
             throw new DomainException("Informe um ID de candidato válido.");
 
         var vaga = await _questaoRepository.BuscarVagaParaAgente(vagaId);
-
+        
         var candidaturas = await _curriculoVagaRepository.ListarCandidatosPorVagaId(vagaId);
         var candidatura = candidaturas.FirstOrDefault(c => c.Curriculo.CandidatoId == candidatoId)
             ?? throw new DomainException("O candidato informado não possui candidatura para esta vaga.");
+        
+        var existente = await _repository.BuscarPorCandidatoEVaga(candidatoId, vagaId);
+        if (existente != null)
+            return ParaDto(existente);
 
         var respostas = await ObterRespostas(candidatoId, vagaId);
 
@@ -113,6 +117,52 @@ public class AvaliacaoAgenteService
 
         return await AvaliarCandidatura(vagaId, candidatura.Curriculo.CandidatoId);
     }
+    
+    
+  //
+  
+  /// <summary>
+  /// Avalia todos os candidatos inscritos na vaga que ainda não possuem
+  /// registro na tabela avaliacao_agente.
+  /// </summary>
+  public async Task<List<ListarAvaliacaoAgenteDto>> AvaliarPendentesPorVaga(int vagaId)
+  {
+      if (vagaId <= 0)
+          throw new DomainException("Informe um ID de vaga válido.");
+
+      var candidaturas = await _curriculoVagaRepository.ListarCandidatosPorVagaId(vagaId);
+      if (candidaturas == null || candidaturas.Count == 0)
+          return new List<ListarAvaliacaoAgenteDto>();
+
+      var avaliacoesExistentes = await _repository.ListarPorVaga(vagaId) ?? new List<AvaliacaoAgente>();
+      var candidatosJaAvaliados = avaliacoesExistentes
+          .Select(a => a.CandidatoId)
+          .ToHashSet();
+
+      var pendentesIds = candidaturas
+          .Where(c => c.Curriculo != null && !candidatosJaAvaliados.Contains(c.Curriculo.CandidatoId))
+          .Select(c => c.Curriculo.CandidatoId)
+          .Distinct()
+          .ToList();
+
+      var novasAvaliacoes = new List<ListarAvaliacaoAgenteDto>();
+
+      foreach (var candidatoId in pendentesIds)
+      {
+          try
+          {
+              var avaliacaoDto = await AvaliarCandidatura(vagaId, candidatoId);
+              novasAvaliacoes.Add(avaliacaoDto);
+          }
+          catch (Exception ex)
+          {
+              // Registra a falha de um candidato sem interromper a avaliação dos demais
+              Console.WriteLine($"[AvaliacaoAgente] Falha ao avaliar candidato {candidatoId} na vaga {vagaId}: {ex.Message}");
+          }
+      }
+
+      return novasAvaliacoes;
+  }
 
     public async Task<ListarAvaliacaoAgenteDto> Buscar(int vagaId, int candidatoId)
     {

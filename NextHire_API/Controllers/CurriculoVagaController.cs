@@ -16,15 +16,18 @@ namespace NextHire_API.Controllers
     {
         private readonly CurriculoVagaService _service;
         private readonly AvaliacaoAgenteService _avaliacaoService;
+        private readonly IServiceScopeFactory _scopeFactory;
         private readonly ILogger<CurriculoVagaController> _logger;
 
         public CurriculoVagaController(
             CurriculoVagaService service,
             AvaliacaoAgenteService avaliacaoService,
+            IServiceScopeFactory scopeFactory,
             ILogger<CurriculoVagaController> logger)
         {
             _service = service;
             _avaliacaoService = avaliacaoService;
+            _scopeFactory = scopeFactory;
             _logger = logger;
         }
 
@@ -108,20 +111,43 @@ namespace NextHire_API.Controllers
                 return BadRequest(ex.Message);
             }
 
-            // A candidatura já está persistida: uma falha do agente (LM Studio fora,
-            // timeout ou resposta inválida) não deve desfazer nem invalidar a candidatura.
-            try
+            // // A candidatura já está persistida: uma falha do agente (LM Studio fora,
+            // // timeout ou resposta inválida) não deve desfazer nem invalidar a candidatura.
+            // try
+            // {
+            //     await _avaliacaoService.AvaliarCandidaturaPorCurriculo(curriculoId, vagaId);
+            // }
+            // catch (Exception ex)
+            // {
+            //     _logger.LogWarning(
+            //         ex,
+            //         "Falha ao gerar a avaliação automática da candidatura (currículo {CurriculoId}, vaga {VagaId}).",
+            //         curriculoId,
+            //         vagaId);
+            // }
+            //
+            // return StatusCode(201, "Candidatura enviada.");
+            
+            
+            // A candidatura já está persistida: roda a avaliação do agente em segundo plano
+            // para não causar timeout no front-end enquanto o LM Studio processa.
+            _ = Task.Run(async () =>
             {
-                await _avaliacaoService.AvaliarCandidaturaPorCurriculo(curriculoId, vagaId);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogWarning(
-                    ex,
-                    "Falha ao gerar a avaliação automática da candidatura (currículo {CurriculoId}, vaga {VagaId}).",
-                    curriculoId,
-                    vagaId);
-            }
+                try
+                {
+                    using var scope = _scopeFactory.CreateScope();
+                    var avaliacaoService = scope.ServiceProvider.GetRequiredService<AvaliacaoAgenteService>();
+                    await avaliacaoService.AvaliarCandidaturaPorCurriculo(curriculoId, vagaId);
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogWarning(
+                        ex,
+                        "Falha ao gerar a avaliação automática da candidatura (currículo {CurriculoId}, vaga {VagaId}).",
+                        curriculoId,
+                        vagaId);
+                }
+            });
 
             return StatusCode(201, "Candidatura enviada.");
         }

@@ -17,5 +17,7 @@ namespace NextHire_API.Interfaces
         Task<ProcessoSeletivo> AtualizarProcessoSeletivo(ProcessoSeletivo processoSeletivo);
         Task<bool> RemoverProcessoSeletivo(int id);
         Task<List<ProcessoSeletivo>> ListarProcessosSeletivosTOTAL();
+        
+        Task<ProcessoSeletivo?> BuscarPorVagaId(int vagaId);
     }
 }

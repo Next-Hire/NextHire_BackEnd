@@ -20,16 +20,20 @@ namespace NextHireAPI.Applications.Services
         private readonly IHabilidadesRepository _habilidadesRepository;
         private readonly HabilidadesService _habilidadesService;
 
+        private readonly IProcessoSeletivoRepository _processoSeletivoRepository;
         public VagaService(
             IVagaRepository repository,
             IEmailService email,
             IHabilidadesRepository habilidadesRepository,
-            HabilidadesService habilidadesService)
+            HabilidadesService habilidadesService,
+            IProcessoSeletivoRepository processoSeletivoRepository
+            )
         {
             _repository = repository;
             _email = email;
             _habilidadesRepository = habilidadesRepository;
             _habilidadesService = habilidadesService;
+            _processoSeletivoRepository = processoSeletivoRepository;
         }
 
         public async Task<List<ListarVagaDto>> Listar()
@@ -290,6 +294,13 @@ namespace NextHireAPI.Applications.Services
             foreach (Usuario gestor in gestores)
                 entidade.Gestor.Add(gestor);
 
+            await _processoSeletivoRepository.AdicionarProcessoSeletivo(new ProcessoSeletivo()
+            {
+                VagaId = entidade.VagaId,
+                TituloProcesso = entidade.Titulo,
+                DataAbertura = DateOnly.FromDateTime(DateTime.Now),
+                StatusProcessoSeletivo = true
+            });
             await _repository.Adicionar(entidade);
 
             return entidade.VagaId;

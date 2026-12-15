@@ -132,39 +132,72 @@ namespace NextHire_API.Applications.S3
             return CurriculoCandidatoToDto.LerCurriculoToDTO(curriculoPost);
         }
 
-        public async Task<LerCurriculoCandidatoDTO> AdicionarCurriculoArquivo(int candidatoId, IFormFile arquivo)
+      public async Task<LerCurriculoCandidatoDTO> AdicionarCurriculoArquivo(int candidatoId, IFormFile arquivo)
+{
+    if (arquivo == null || arquivo.Length == 0)
+        throw new DomainException("O arquivo do currículo é obrigatório.");
+
+    Usuario usuarioQuery = await _rep.buscarCandidatoId(candidatoId)
+        ?? throw new DomainException("Candidato não encontrado.");
+
+    if (usuarioQuery.TipoUsuario != TipoUsuarioEnum.Candidato)
+        throw new DomainException("O usuário encontrado não é um candidato.");
+
+    CurriculoCandidato? curriculoExistente = await _rep.BuscarCurriculoPorCandidatoId(usuarioQuery.UsuarioId);
+
+    // Extrai os dados e envia ao S3 antes de alterar o banco (evita perda de dados se Groq ou S3 falharem)
+    CurriculoDTO extraido = await _groqService.ExtrairCurriculoArquivoAsync(arquivo)
+        ?? throw new DomainException("Não foi possível extrair os dados do currículo enviado.");
+
+    string? arquivoKeyAntiga = null;
+    if (!string.IsNullOrWhiteSpace(curriculoExistente?.CurriculoConvertido))
+    {
+        try
         {
-            if (arquivo == null || arquivo.Length == 0)
-                throw new DomainException("O arquivo do currículo é obrigatório.");
-
-            Usuario usuarioQuery = await _rep.buscarCandidatoId(candidatoId)
-                ?? throw new DomainException("Candidato não encontrado.");
-
-            if (usuarioQuery.TipoUsuario != TipoUsuarioEnum.Candidato)
-                throw new DomainException("O usuário encontrado não é um candidato.");
-
-            CurriculoCandidato? curriculoExistente = await _rep.BuscarCurriculoPorCandidatoId(usuarioQuery.UsuarioId);
-            if (curriculoExistente != null)
-                await _rep.RemoverCurriculo(curriculoExistente.CurriculoCandidatoId);
-            
-            CurriculoDTO extraido = await _groqService.ExtrairCurriculoArquivoAsync(arquivo)
-                ?? throw new DomainException("Não foi possível extrair os dados do currículo enviado.");
-
-            extraido.ArquivoKey = await UploadCurriculoAsync(usuarioQuery.UsuarioId, arquivo);
-
-            var curriculoPost = new CurriculoCandidato
-            {
-                CandidatoId = usuarioQuery.UsuarioId,
-                CurriculoConvertido = JsonSerializer.Serialize(extraido),
-                Candidato = usuarioQuery
-            };
-
-            await _rep.AdicionarCurriculo(curriculoPost);
-            SincronizarInformacoesNoPerfil(usuarioQuery.UsuarioId, extraido);
-
-            return CurriculoCandidatoToDto.LerCurriculoToDTO(curriculoPost);
+            var dtoAntigo = JsonSerializer.Deserialize<CurriculoDTO>(curriculoExistente.CurriculoConvertido, _jsonOptions);
+            arquivoKeyAntiga = dtoAntigo?.ArquivoKey;
         }
+        catch
+        {
+            // Ignora caso o JSON anterior seja "{}"
+        }
+    }
 
+    extraido.ArquivoKey = await UploadCurriculoAsync(usuarioQuery.UsuarioId, arquivo);
+    string novoJson = JsonSerializer.Serialize(extraido);
+
+    CurriculoCandidato curriculoSalvo;
+
+    if (curriculoExistente != null)
+    {
+        curriculoExistente.CurriculoConvertido = novoJson;
+        await _rep.AtualizarCurriculo(curriculoExistente);
+        curriculoSalvo = curriculoExistente;
+
+        // Se a extensão mudou (ex.: .png -> .pdf), remove o arquivo antigo no S3;
+        // se for a mesma extensão, o PutObjectAsync já sobrescreveu a chave automaticamente.
+        if (!string.IsNullOrWhiteSpace(arquivoKeyAntiga)
+            && !string.Equals(arquivoKeyAntiga, extraido.ArquivoKey, StringComparison.OrdinalIgnoreCase))
+        {
+            await _s3Client.DeleteObjectAsync(_nomeBucket, arquivoKeyAntiga);
+        }
+    }
+    else
+    {
+        curriculoSalvo = new CurriculoCandidato
+        {
+            CandidatoId = usuarioQuery.UsuarioId,
+            CurriculoConvertido = novoJson,
+            Candidato = usuarioQuery
+        };
+
+        await _rep.AdicionarCurriculo(curriculoSalvo);
+    }
+
+    SincronizarInformacoesNoPerfil(usuarioQuery.UsuarioId, extraido);
+
+    return CurriculoCandidatoToDto.LerCurriculoToDTO(curriculoSalvo);
+}
         public async Task<LerCurriculoCandidatoDTO> RemoverCurriculo(int curriculoId)
         {
             CurriculoCandidato curriculoQuery = await _rep.BuscarCurriculoPorId(curriculoId)

@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using NextHire_API.Applications.Convertions.DomainToDTO;
 using NextHire_API.Domains;
 using NextHire_API.DTOs.CandidatoProcessoSeletivoDTO;
@@ -11,19 +12,24 @@ namespace NextHire_API.Applications.Services;
 
 public class CandidatoProcessoSeletivoService
 {
+    // caso seja necessário fazer upload de ranking no nextAgent
+    private static readonly ConcurrentDictionary<int, byte> _vagasEmProcessamento = new();
+    
     private readonly IUsuarioRepository _usuarioRep;
     private readonly IProcessoSeletivoRepository _processoSeletivoRepository;
     private readonly IProcessoSeletivoCandidatoRepository _rep;
     private readonly NotificationService _notifications;
+    private readonly IServiceScopeFactory _scopeFactory;
 
     public CandidatoProcessoSeletivoService(IUsuarioRepository usuarioRep,
         IProcessoSeletivoRepository processoSeletivoRepository, IProcessoSeletivoCandidatoRepository rep,
-        NotificationService notifications)
+        NotificationService notifications, IServiceScopeFactory scopeFactory)
     {
         _usuarioRep = usuarioRep;
         _processoSeletivoRepository = processoSeletivoRepository;
         _rep = rep;
         _notifications = notifications;
+        _scopeFactory = scopeFactory;
     }
     
     
@@ -54,11 +60,44 @@ public class CandidatoProcessoSeletivoService
                        ?? throw new DomainException("Processo seletivo não encontrado.");
 
         var totalCandidatos = await _rep.ContarCandidatosDoProcesso(processoSeletivoId);
-        // Troque ListarCandidatosPainel por ListarCandidatosPainel2:
         var relacoes = await _rep.ListarCandidatosPainel2(processoSeletivoId, processo.VagaId, busca);
 
-        return CandidatoProcessoSeletivoToDTOV2.LerPainel(processo, relacoes, totalCandidatos);
+        var painel = CandidatoProcessoSeletivoToDTOV2.LerPainel(processo, relacoes, totalCandidatos);
+
+        DispararAvaliacaoPendentesSeNecessario(processo.VagaId, painel);
+
+        return painel;
     }
+
+    private void DispararAvaliacaoPendentesSeNecessario(int vagaId, PainelProcessoSeletivoDTO2 painel)
+    {
+        bool existemPendentes = painel.candidatos.Any(c =>
+            c.notaGeralPercentual == null &&
+            string.IsNullOrWhiteSpace(c.comentarioCurriculo));
+
+        if (!existemPendentes || !_vagasEmProcessamento.TryAdd(vagaId, 0))
+            return;
+
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                using var scope = _scopeFactory.CreateScope();
+                var avaliacaoService = scope.ServiceProvider.GetRequiredService<AvaliacaoAgenteService>();
+                await avaliacaoService.AvaliarPendentesPorVaga(vagaId);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"[Ranking] Erro ao processar avaliações pendentes da vaga {vagaId}: {ex.Message}");
+            }
+            finally
+            {
+                _vagasEmProcessamento.TryRemove(vagaId, out _);
+            }
+        });
+    }
+    
+    
     
     public async Task<List<LerCandidatoProcessoDTO>> Listar()
     {

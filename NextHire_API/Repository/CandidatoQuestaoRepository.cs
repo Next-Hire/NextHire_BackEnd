@@ -50,6 +50,8 @@ namespace NextHire_API.Repository
 
         public async Task<List<Questao?>> ListarPorQuestoesEmBranco(int candidatoId, int vagaId) =>
             await _ctx.Questao
+                .AsNoTracking()
+                .Include(varAux => varAux.Alternativa)
                 .Where(varAux => varAux.VagaId == vagaId &&
                                  !varAux.CandidatoQuestao.Any(varAux => varAux.CandidatoId == candidatoId))
                 .ToListAsync();

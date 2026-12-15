@@ -15,7 +15,7 @@ namespace NextHireAPI.Convertions.DomainToDTO
         public static ListarUsuariosDto UsuariosToDto(Usuario usuario)
         {
             var empresa = usuario.Empresa?.FirstOrDefault();
-
+            var e = usuario?.CurriculoCandidato?.Select(varAux => varAux.CurriculoConvertido = "");
             return new ListarUsuariosDto
             {
                 UsuarioId = usuario.UsuarioId,
@@ -142,7 +142,15 @@ namespace NextHireAPI.Convertions.DomainToDTO
                 Senha = novaSenha,
                 TipoUsuario = TipoUsuarioEnum.Candidato,
                 StatusUsuario = true,
-                IsOauth = candidato.isOAuth ?? false
+                IsOauth = candidato.isOAuth ?? false,
+                CurriculoCandidato = new List<CurriculoCandidato>()
+                {
+                    new CurriculoCandidato
+                    {
+                        CurriculoConvertido = "{}" // utilização para deixar o usuário salvar a vaga 
+                                                    // gambiarra btw
+                    }
+                }
             };
         }
 

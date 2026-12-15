@@ -13,5 +13,6 @@ public interface ICurriculoCandidatoRepository
     public Task<Usuario?> buscarCandidatoId(int candidatoId);
 
     public Task<CurriculoCandidato> AdicionarCurriculo(CurriculoCandidato curriculoCandidato);
+    public Task AtualizarCurriculo(CurriculoCandidato curriculoCandidato);
     public Task<CurriculoCandidato> RemoverCurriculo(int curriculoId);
 }

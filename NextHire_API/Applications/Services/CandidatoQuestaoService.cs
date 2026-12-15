@@ -55,6 +55,9 @@ public class CandidatoQuestaoService
             .Select(item => CandidatoQuestaoToDto.LerCandidatoQuestao(item!))
             .ToList();
     }
+    
+    
+    
 
     public async Task<List<LerCandidatoQuestaoDTO>> ListarCandidatoEVaga(int candidatoId, int vagaId)
     {
@@ -66,12 +69,22 @@ public class CandidatoQuestaoService
             .ToList();
     }
 
-    public async Task<List<Questao?>> ListarPorQuestoesEmBranco(int candidatoId, int vagaId)
-    {
-        return await _rep.ListarPorQuestoesEmBranco(candidatoId, vagaId) 
-               ?? throw new DomainException("Questões não encontradas.");
-    }
+    // public async Task<List<Questao?>> ListarPorQuestoesEmBranco(int candidatoId, int vagaId)
+    // {
+    //     return await _rep.ListarPorQuestoesEmBranco(candidatoId, vagaId) 
+    //            ?? throw new DomainException("Questões não encontradas.");
+    // }
 
+    public async Task<List<LerCandidatoQuestaoDTO>> ListarPorQuestoesEmBranco(int candidatoId, int vagaId)
+    {
+        var questoes = await _rep.ListarPorQuestoesEmBranco(candidatoId, vagaId)
+                       ?? throw new DomainException("Questões não encontradas.");
+
+        return questoes
+            .Where(q => q != null)
+            .Select(q => CandidatoQuestaoToDto.LerQuestaoEmBranco(q!, candidatoId))
+            .ToList();
+    }
     // public async Task<List<LerCandidatoQuestaoGabaritoDTO>> ListarRespostasComGabarito(int candidatoId, int? vagaId = null)
     // {
     //     var lista = await _rep.ListarRepostasCertas(candidatoId, vagaId);

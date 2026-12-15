@@ -28,6 +28,19 @@ public class AvaliacaoAgenteController : ControllerBase
             return BadRequest(new { mensagem = ex.Message });
         }
     }
+    
+    
+    [HttpPost("vaga/{vagaId:int}/avaliar-pendentes")]
+    public async Task<IActionResult> AvaliarPendentes(int vagaId)
+    {
+        var avaliadas = await _service.AvaliarPendentesPorVaga(vagaId);
+        return Ok(new
+        {
+            vagaId,
+            totalAvaliadasAgora = avaliadas.Count,
+            avaliacoes = avaliadas
+        });
+    }
 
     [HttpPost("curriculo/{curriculoId}/vaga/{vagaId}")]
     public async Task<IActionResult> AvaliarPorCurriculo(int curriculoId, int vagaId)

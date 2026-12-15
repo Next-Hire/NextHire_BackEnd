@@ -58,6 +58,29 @@ namespace NextHire_API.Controllers
                 return BadRequest(new { mensagem = ex.Message });
             }
         }
+        
+        /// <summary>
+        /// Lista todas as entrevistas cadastradas ordenadas por data de início.
+        /// </summary>
+        /// <returns>Lista completa de entrevistas com seus respectivos candidatos e informações complementares.</returns>
+        /// <response code="200">Retorna a lista de entrevistas (pode ser vazia caso não haja registros).</response>
+        /// <response code="400">Erro de regra de negócio ao consultar as entrevistas.</response>
+        [HttpGet("empresa/{id}/resumida")]
+        [AllowAnonymous]
+        [ProducesResponseType(typeof(List<LerEntrevistaDTO_Resumida3>), StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        public async Task<ActionResult<List<LerEntrevistaDTO_Resumida3>>> ListagemPorEmpresa(int empresaId)
+        {
+            try
+            {
+                List<LerEntrevistaDTO_Resumida3> entrevistas = await _service.ListagemPorEmpresa(empresaId);
+                return Ok(entrevistas);
+            }
+            catch (DomainException ex)
+            {
+                return BadRequest(new { mensagem = ex.Message });
+            }
+        }
 
         /// <summary>
         /// Filtra entrevistas pelo status ativo/inativo.

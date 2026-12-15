@@ -45,6 +45,15 @@ public class EntrevistaService
 
     }
 
+
+    public async Task<List<LerEntrevistaDTO_Resumida3>> ListagemPorEmpresa(int id)
+    {
+        List<Entrevista> e = await _rep.ListarPorEmpresa(id);
+        if (e == null)
+            throw new DomainException("Nenhuma entrevista cadastrada");
+        
+        return e.Select(varAux => EntrevistaToDTO.LerDTO3(varAux)).ToList();
+    }
     public async Task<string> GerarLink(string titulo, DateTime inicio, DateTime fim, IEnumerable<string> emailParticipantes)
     {
         if (string.IsNullOrWhiteSpace(titulo))

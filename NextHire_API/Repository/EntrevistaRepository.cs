@@ -124,6 +124,7 @@ namespace NextHire_API.Repositories
             return entrQuery;
         }
 
+  
         public async Task<Entrevista?> atualizarGestoresNaEntrevista(int entrevistaId, List<int> gestoresIds)
         {
             Entrevista? entrQuery =

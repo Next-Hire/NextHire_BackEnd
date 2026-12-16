@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using Microsoft.OpenApi;
 using NextHire_API.Domains;
 
@@ -22,11 +23,15 @@ namespace NextHireAPI.Interfaces
         public Task AdicionarFuncionarios(int empresaId, List<Usuario> funcionarios);
 
         public Task CadastrarCandidato(Usuario usuario);
+        public Task<Usuario> BuscarCandidatoPeloNome(string nome);
+        public Task<List<Usuario>> ListaDeBuscarCandidatoPeloNome(string nome);
 
         public Task AtualizarUsuarioGeral(int usuairoId, Usuario usuarioAtualizado);
 
         public Task AtualizarSenha(int usuarioid, string senha);
 
         public Task RemoverUsuario(Usuario usuario);
+        // public Task<List<Usuario>> ListarCandidatosResumo();
+        public Task<List<Usuario>> ListarGestoresPorEmpresa(int empresaId);
     }
 }

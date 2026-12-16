@@ -41,6 +41,12 @@ namespace NextHire_API.Repository
 
             return curriculoCandidato;
         }
+        
+        public async Task AtualizarCurriculo(CurriculoCandidato curriculo)
+        {
+            _ctx.Update(curriculo);
+            await _ctx.SaveChangesAsync();
+        }
 
         public async Task<CurriculoCandidato?> RemoverCurriculo(int curriculoCandidatoId)
         {

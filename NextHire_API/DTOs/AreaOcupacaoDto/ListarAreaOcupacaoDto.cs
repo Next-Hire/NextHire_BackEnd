@@ -6,5 +6,7 @@ namespace NextHire_API.DTOs.AreaOcupacaoDto
     {
         public int AreaOcupacaoId { get; set; }
         public string Nome { get; set; } = null!;
+        public int VagasPorArea { get; set; }
+
     }
 }

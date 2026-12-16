@@ -22,6 +22,27 @@ public class CandidatoQuestaoToDto
         };
     }
 
+    
+    
+    // Converte Domain -> DTO (Para ListarPorQuestoesEmBranco)
+    public static LerCandidatoQuestaoDTO LerQuestaoEmBranco(Questao questao, int candidatoId)
+    {
+        return new LerCandidatoQuestaoDTO
+        {
+            questaoId = questao.QuestaoId,
+            textoQuestao = questao.TextoQuestao ?? string.Empty,
+            tipoQuestao = questao.TipoQuestao.ToString(),
+            candidatoId = candidatoId,
+            alternativas = questao.Alternativa?
+                .OrderBy(a => a.AlternativaId)
+                .Select(varAux => new AlternativaSemGabaritoDTO
+                {
+                    alternativaId = varAux.AlternativaId,
+                    textoAlternativa = varAux.TextoAlternativa
+                }).ToList() ?? new List<AlternativaSemGabaritoDTO>()
+        };
+    }
+    
     // Converte Domain -> DTO (Para ListarPorCandidato, ListarPorQuestao, ListarCandidatoEVaga e BuscarPorId)
     public static LerCandidatoQuestaoDTO LerCandidatoQuestao(CandidatoQuestao candQuestao)
     {

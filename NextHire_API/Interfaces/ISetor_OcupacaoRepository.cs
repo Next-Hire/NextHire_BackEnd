@@ -2,7 +2,7 @@
 
 namespace NextHire_API.Interfaces
 {
-    public interface ISetor_OcupacaoRepository
+    public interface ISetorOcupacaoRepository
     {
 
         public Task<IEnumerable<SetorOcupacao?>> ListagemTotal();
@@ -13,7 +13,7 @@ namespace NextHire_API.Interfaces
         public Task<SetorOcupacao?> ObterSetorPorId(int id);
         public Task<SetorOcupacao?> ObterSetorPorNome(string nomeSetor);
         public Task<SetorOcupacao?> ObterSetorPorArea(int? idArea, string? area);
-        public Task<SetorOcupacao?> ObterSetorPorAreaEmpresa(string? nomeEmpresa, int? idEmpresa, int? idArea, string? area, string nomeSetor);
+        public Task<SetorOcupacao?> ObterSetorPorAreaEmpresa(int? idEmpresa, int? idArea, string? area);
         //
         // public Task<SetorOcupacao?> CadastrarSetor(int? idEmpresa, int? idArea, string? nomeEmpresa, string? nomeArea, string nomeSetor);
         

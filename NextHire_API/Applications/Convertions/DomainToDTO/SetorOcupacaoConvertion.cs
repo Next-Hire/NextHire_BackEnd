@@ -1,30 +1,25 @@
 ﻿using NextHire_API.Domains;
 using NextHire_API.DTOs.EmpresaDTOs;
-using NextHire_API.DTOs.Setor_OcupacaoDTOs;
+using NextHire_API.DTOs.SetorOcupacaoDTOs;
 
 namespace NextHire_API.Applications.Convertions.DomainToConversion
 {
-    public class Setor_OcupacaoConvertion
+    public class SetorOcupacaoConvertion
     {
-        public static CriarSetor_OcupacaoDTO CriarSetorOcupacao(SetorOcupacao setorOcup) 
+        public static CriarSetorOcupacaoDTO CriarSetorOcupacao(SetorOcupacao setorOcup) 
         {
-            return new CriarSetor_OcupacaoDTO
+            return new CriarSetorOcupacaoDTO
             {
                 nomeSetor = setorOcup.Nome,
                 areaId = setorOcup.AreaOcupacaoId,
                 empresaId = setorOcup.EmpresaId,
-                gestoresB = setorOcup.Gestor?.Select(varAux => new GestorSetor_OcupacaoDTO
-                {
-                    usuarioId = varAux.UsuarioId,
-                    nome = varAux.Nome
-                    
-                }).ToList() ?? new List<GestorSetor_OcupacaoDTO>()
+                gestoresIds = setorOcup.Gestor.Select(g => g.UsuarioId).ToList()
             };
         }
 
-        public static LerSetor_OcupacaoDTO listarSetoresOcupacoes(SetorOcupacao setorOcup)
+        public static LerSetorOcupacaoDTO listarSetoresOcupacoes(SetorOcupacao setorOcup)
         {
-            return new LerSetor_OcupacaoDTO
+            return new LerSetorOcupacaoDTO
             {
                 nomeSetor = setorOcup.Nome,
                 areaId = setorOcup.AreaOcupacaoId,
@@ -37,11 +32,11 @@ namespace NextHire_API.Applications.Convertions.DomainToConversion
         }
 
 
-        public static LerSetor_OcupacaoDTO2 lerSetoresOcupacoes(SetorOcupacao setorOcup)
+        public static LerSetorOcupacaoDTO2 lerSetoresOcupacoes(SetorOcupacao setorOcup)
         {
-            return new LerSetor_OcupacaoDTO2
+            return new LerSetorOcupacaoDTO2
             {
-                setor_OcupacaoId = setorOcup.SetorOcupacaoId,
+                setorOcupacaoId = setorOcup.SetorOcupacaoId,
                 nomeSetor = setorOcup.Nome,
                 Empresa = new LerEmpresaDTO
                 {
@@ -51,7 +46,7 @@ namespace NextHire_API.Applications.Convertions.DomainToConversion
                     
                 },
                 
-                Area = new AreaSetor_OcupacaoDTO()
+                Area = new AreaSetorOcupacaoDTO()
                 {
                     area_ocupacao_id = setorOcup.AreaOcupacaoId,
                     nome = setorOcup.AreaOcupacao.Nome,
@@ -59,29 +54,22 @@ namespace NextHire_API.Applications.Convertions.DomainToConversion
                     
                 },
                 
-                Gestores = setorOcup.Gestor?.Select(varAux => new GestorSetor_OcupacaoDTO
+                Gestores = setorOcup.Gestor?.Select(varAux => new GestorSetorOcupacaoDTO
                 {
                     usuarioId = varAux.UsuarioId,
                     nome = varAux.Nome
-                }).ToList() ?? new List<GestorSetor_OcupacaoDTO>()
+                }).ToList() ?? new List<GestorSetorOcupacaoDTO>()
             };
         }
         
         
-        public static AtualizarSetor_OcupacaoDTO AtualizarSetorOcupacao(SetorOcupacao setorOcup)
+        public static AtualizarSetorOcupacaoDTO AtualizarSetorOcupacao(SetorOcupacao setorOcup)
         {
-            return new AtualizarSetor_OcupacaoDTO
+            return new AtualizarSetorOcupacaoDTO
             {
-                
                 nomeSetor = setorOcup.Nome,
-                areaId = setorOcup.AreaOcupacaoId,
-                nomeArea = setorOcup.AreaOcupacao.Nome,
-
-                empresaId = setorOcup.EmpresaId,
-                nomeEmpresa = setorOcup.Empresa.Nome,
-                
+                areaId = setorOcup.AreaOcupacaoId,    
                 gestorIds = setorOcup.Gestor.Select(varAux => varAux.UsuarioId).ToList(),
-                nomeGestor = setorOcup.Gestor.Select(varAux => varAux.Nome).ToList()
             };
         }
 

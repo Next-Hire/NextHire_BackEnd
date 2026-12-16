@@ -63,6 +63,71 @@ namespace NextHire_API.Controllers
                 return BadRequest(ex.Message);
             }
         }
+        
+        
+        [HttpPost("rbosf/sincronizar")]
+        [Authorize(Roles = "AnalistaRh,Adm")]
+        [SwaggerOperation(Summary = "Sincroniza descrições e códigos com o RBOSF", Description = "Busca no RBOSF por código ou nome exato para preencher descrições ausentes no catálogo local.")]
+        [SwaggerResponse(200, "Sincronização concluída.")]
+        public async Task<ActionResult> SincronizarComRbosf(CancellationToken cancellationToken)
+        {
+            try
+            {
+                int atualizadas = await _service.SincronizarDescricoesComRbosfAsync(cancellationToken);
+                return Ok(new { habilidadesAtualizadas = atualizadas });
+            }
+            catch (Exception ex)
+            {
+                return BadRequest(ex.Message);
+            }
+        }
+
+        /// <summary>Busca competências do RBOSF para um setor de ocupação.</summary>
+        /// <param name="nomeSetor">Nome do setor de ocupação (ex.: Engenharia de Dados).</param>
+        /// <param name="limite">Quantidade máxima de habilidades retornadas (1 a 500).</param>
+        /// <param name="cancellationToken">Token de cancelamento da requisição.</param>
+        /// <returns>Ocupação correspondente e suas competências.</returns>
+        [HttpGet("rbosf/setor/{nomeSetor}")]
+        [SwaggerOperation(Summary = "Busca competências no RBOSF por setor de ocupação", Description = "Mapeia o setor para uma ocupação do RBOSF e retorna suas competências com níveis e pesos.")]
+        [SwaggerResponse(200, "Competências retornadas com sucesso.", typeof(CompetenciasPorSetorDto))]
+        [SwaggerResponse(400, "Setor inválido ou erro ao consultar o RBOSF.")]
+        public async Task<ActionResult<CompetenciasPorSetorDto>> BuscarCompetenciasPorSetor(
+            string nomeSetor,
+            [FromQuery] int limite,
+            CancellationToken cancellationToken)
+        {
+            try
+            {
+                return Ok(await _service.BuscarCompetenciasPorSetor(nomeSetor, limite == 0 ? 200 : limite, cancellationToken));
+            }
+            catch (Exception ex)
+            {
+                return BadRequest(ex.Message);
+            }
+        }
+
+        /// <summary>Lista os níveis de uma habilidade do RBOSF pelo código.</summary>
+        /// <param name="codigo">Código da habilidade no RBOSF (ex.: DBAD).</param>
+        /// <param name="cancellationToken">Token de cancelamento da requisição.</param>
+        /// <returns>Níveis válidos da habilidade, com nome e descrição de cada nível.</returns>
+        [HttpGet("rbosf/niveis/codigo/{codigo}")]
+        [AllowAnonymous]
+        [SwaggerOperation(Summary = "Lista os níveis de uma habilidade do RBOSF", Description = "Resolve o código da habilidade no RBOSF e retorna a faixa de níveis SFIA com o descritor de cada nível.")]
+        [SwaggerResponse(200, "Níveis retornados com sucesso.", typeof(List<RbosfNivelHabilidadeDto>))]
+        [SwaggerResponse(400, "Código inválido ou erro ao consultar o RBOSF.")]
+        public async Task<ActionResult<List<RbosfNivelHabilidadeDto>>> BuscarNiveisNoRbosfPorCodigo(
+            string codigo,
+            CancellationToken cancellationToken)
+        {
+            try
+            {
+                return Ok(await _service.BuscarNiveisNoRbosfPorCodigo(codigo, cancellationToken));
+            }
+            catch (Exception ex)
+            {
+                return BadRequest(ex.Message);
+            }
+        }
 
         /// <summary>Importa habilidades do RBOSF para o catálogo do NextHire.</summary>
         /// <param name="dto">Códigos das habilidades selecionadas.</param>
@@ -70,7 +135,7 @@ namespace NextHire_API.Controllers
         /// <returns>Resumo da importação, incluindo códigos não encontrados.</returns>
         [HttpPost("rbosf/importar")]
         [Authorize(Roles = "AnalistaRh,Adm")]
-        [SwaggerOperation(Summary = "Importa habilidades do RBOSF", Description = "Busca cada código no RBOSF e faz upsert no catálogo local pelo código. Requer perfil de Analista de RH ou Administrador.")]
+        [SwaggerOperation(Summary = "Importa habilidades do RBOSF", Description = "Busca cada código no RBOSF e faz upsert no catálogo local pelo código. Requer perfil de Analista de RH ou Adm.")]
         [SwaggerResponse(200, "Importação concluída.", typeof(ResultadoImportacaoRbosfDto))]
         [SwaggerResponse(400, "Dados inválidos ou erro ao consultar o RBOSF.")]
         public async Task<ActionResult<ResultadoImportacaoRbosfDto>> ImportarDoRbosf(
@@ -133,7 +198,7 @@ namespace NextHire_API.Controllers
         /// <returns>Dados da habilidade criada.</returns>
         [HttpPost]
         [Authorize(Roles = "AnalistaRh,Adm")]
-        [SwaggerOperation(Summary = "Cadastra uma nova habilidade", Description = "Cria uma habilidade no catálogo e retorna os dados da habilidade criada. Requer perfil de Analista de RH ou Administrador.")]
+        [SwaggerOperation(Summary = "Cadastra uma nova habilidade", Description = "Cria uma habilidade no catálogo e retorna os dados da habilidade criada. Requer perfil de Analista de RH ou Adm.")]
         [SwaggerResponse(201, "Habilidade cadastrada com sucesso.", typeof(ListarHabilidadeDto))]
         [SwaggerResponse(400, "Dados inválidos ou erro ao cadastrar a habilidade.")]
         public ActionResult Adicionar(AdicionarHabilidadeDto habilidade)
@@ -155,7 +220,7 @@ namespace NextHire_API.Controllers
         /// <returns>Dados da habilidade atualizada.</returns>
         [HttpPut("{id}")]
         [Authorize(Roles = "AnalistaRh,Adm")]
-        [SwaggerOperation(Summary = "Atualiza uma habilidade", Description = "Substitui os dados da habilidade informada e retorna os dados atualizados. Requer perfil de Analista de RH ou Administrador.")]
+        [SwaggerOperation(Summary = "Atualiza uma habilidade", Description = "Substitui os dados da habilidade informada e retorna os dados atualizados. Requer perfil de Analista de RH ou Adm.")]
         [SwaggerResponse(204, "Habilidade atualizada com sucesso.", typeof(ListarHabilidadeDto))]
         [SwaggerResponse(400, "Dados inválidos, habilidade inexistente ou erro ao atualizar.")]
         public ActionResult Atualizar(int id, AdicionarHabilidadeDto habilidade)
@@ -163,7 +228,7 @@ namespace NextHire_API.Controllers
             try
             {
                ListarHabilidadeDto habilidadedto = _service.Atualizar(id, habilidade);
-                return StatusCode(204, habilidadedto);
+                return NoContent();
             }
             catch (Exception ex)
             {
@@ -176,7 +241,7 @@ namespace NextHire_API.Controllers
         /// <returns>Resposta vazia com status 204.</returns>
         [HttpDelete("{id}")]
         [Authorize(Roles = "AnalistaRh,Adm")]
-        [SwaggerOperation(Summary = "Remove uma habilidade", Description = "Exclui definitivamente a habilidade informada do catálogo. Requer perfil de Analista de RH ou Administrador.")]
+        [SwaggerOperation(Summary = "Remove uma habilidade", Description = "Exclui definitivamente a habilidade informada do catálogo. Requer perfil de Analista de RH ou Adm.")]
         [SwaggerResponse(204, "Habilidade removida com sucesso.")]
         [SwaggerResponse(400, "Habilidade não encontrada ou erro ao remover.")]
         public ActionResult Deletar(int id)

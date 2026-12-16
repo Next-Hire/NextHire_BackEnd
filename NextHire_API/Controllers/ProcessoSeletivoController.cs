@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using NextHire_API.Applications.Services;
 using NextHire_API.DTOs.ProcessoSeletivoDTO;
 using NextHire_API.Exceptions;
+using NextHire_API.Applications.Pagination;
 using StackExchange.Redis;
 using Swashbuckle.AspNetCore.Annotations;
 using System.Runtime.InteropServices;
@@ -23,11 +24,12 @@ namespace NextHire_API.Controllers
         [SwaggerOperation(Summary = "Listar todos os processos seletivos", Description = "Retorna todos os processos seletivos cadastradas no sistema. Requer perfil de Gestor/AnalistaRH.")]
         [SwaggerResponse(200, "Processos seletivos listados com sucesso.", typeof(List<ListarProcessoSeletivoDto>))]
         [SwaggerResponse(400, "Erro ao listar os processos seletivos.")]
-        public async Task<ActionResult<ListarProcessoSeletivoDto>> ListarProcessosSeletivos()
+        public async Task<ActionResult<ListarProcessoSeletivoDto>> ListarProcessosSeletivos([FromQuery] int? pagina, [FromQuery] int? tamanhoPagina)
         {
             try
             {
-                return Ok(await _service.ListarProcessosSeletivos());
+                List<ListarProcessoSeletivoDto> processos = await _service.ListarProcessosSeletivos();
+                return Ok(processos.Paginar(pagina, tamanhoPagina));
             }
             catch (DomainException ex)
             {
@@ -36,8 +38,27 @@ namespace NextHire_API.Controllers
         }
 
 
+        [HttpGet("listagem_Total")]
+        [Authorize(Roles = "AnalistaRh,Gestor")]
+        [SwaggerOperation(Summary = "Listar todos os processos seletivos", Description = "Retorna todos os processos seletivos cadastradas no sistema. Requer perfil de Gestor/AnalistaRH.")]
+        [SwaggerResponse(200, "Processos seletivos listados com sucesso.", typeof(List<ListarProcessoSeletivoDto>))]
+        [SwaggerResponse(400, "Erro ao listar os processos seletivos.")]
+        public async Task<ActionResult<ListarProcessoSeletivoDto_TT>> ListarPorcessosSeletivosTotais()
+        {
+            try
+            {
+                List<ListarProcessoSeletivoDto_TT> processos = await _service.ListarProcessosSeletivosTOTAL();
+                return Ok(processos);
+                //return Ok(processos.Paginar(pagina, tamanhoPagina));
+            }
+            catch (DomainException ex)
+            {
+                return NotFound(ex.Message);
+            }
+        }
+
         [HttpGet("Empresa/{empresaId}")]
-        [Authorize(Roles="AnalistaRh,Gestor")]
+        [Authorize(Roles="AnalistaRh,Gestor, Adm")]
         [SwaggerOperation(Summary = "Listar todos os processos seletivos de uma empresa", Description = "Retorna todos os processos seletivos da empresa cadastrados no sistema. Requer perfil de Gestor/AnalistaRH.")]
         [SwaggerResponse(200, "Processos seletivos listados com sucesso.", typeof(List<ListarProcessoSeletivoDto>))]
         [SwaggerResponse(400, "Erro ao listar os processos seletivos.")]
@@ -52,6 +73,8 @@ namespace NextHire_API.Controllers
                 return NotFound(ex.Message);
             }
         }
+
+
 
         [HttpGet("Empresa/Setor/{setorId}")]
         [Authorize(Roles="AnalistaRh,Gestor")]
@@ -132,7 +155,7 @@ namespace NextHire_API.Controllers
             try
             {
                 await _service.AtualizarProcessoSeletivo(processoId, processoDto.TituloProcesso, processoDto.DataFechamento);
-                return StatusCode(204, "Processo Atualizado com sucesso");
+                return NoContent();
             }
             catch (DomainException ex)
             {
@@ -150,7 +173,7 @@ namespace NextHire_API.Controllers
             try
             {
                 await _service.RemoverProcessoSeletivo(processoId);
-                return StatusCode(204, "Processo removido com sucesso");
+                return NoContent();
             }
             catch (DomainException ex)
             {
@@ -159,6 +182,7 @@ namespace NextHire_API.Controllers
         }
 
         [HttpGet("ProcessoSeletivo/status/{status}")]
+        [AllowAnonymous]
         [SwaggerOperation(Summary = "Listar todos os processos seletivos por status", Description = "Retorna todos os processos seletivos por status cadastradas no sistema. Requer perfil de Gestor/AnalistaRH.")]
         [SwaggerResponse(200, "Processos seletivos listados com sucesso.", typeof(List<ListarProcessoSeletivoDto>))]
         [SwaggerResponse(400, "Erro ao listar os processos seletivos.")]

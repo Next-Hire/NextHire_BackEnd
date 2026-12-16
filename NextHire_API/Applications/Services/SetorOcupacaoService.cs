@@ -1,19 +1,19 @@
 ﻿using NextHire_API.Applications.Convertions.DomainToConversion;
 using NextHire_API.Domains;
 using NextHire_API.DTOs.EmpresaDTOs;
-using NextHire_API.DTOs.Setor_OcupacaoDTOs;
+using NextHire_API.DTOs.SetorOcupacaoDTOs;
 using NextHire_API.Exceptions;
 using NextHire_API.Interfaces;
 
 namespace NextHire_API.Applications.Services
 {
-    public class Setor_OcupacaoService
+    public class SetorOcupacaoService
     {
-        private readonly ISetor_OcupacaoRepository _repSetorOcupacao;
+        private readonly ISetorOcupacaoRepository _repSetorOcupacao;
         private readonly IAreaOcupacaoRepository _repArea;
         private readonly IEmpresaRepository _repEmpresa;
 
-        public Setor_OcupacaoService(ISetor_OcupacaoRepository rep, IAreaOcupacaoRepository repArea,
+        public SetorOcupacaoService(ISetorOcupacaoRepository rep, IAreaOcupacaoRepository repArea,
             IEmpresaRepository repEmpresa)
         {
             _repSetorOcupacao = rep;
@@ -22,37 +22,37 @@ namespace NextHire_API.Applications.Services
         }
 
 
-        public async Task<IEnumerable<LerSetor_OcupacaoDTO2>> Listar()
+        public async Task<IEnumerable<LerSetorOcupacaoDTO2>> Listar()
         {
             IEnumerable<SetorOcupacao?> setores = await _repSetorOcupacao.ListagemTotal();
             if (setores == null || !setores.Any())
-                throw new DomainException("Nenhum setor de ocupação encontrado");
+                return Enumerable.Empty<LerSetorOcupacaoDTO2>();
 
-            return setores.Select(varAux => Setor_OcupacaoConvertion.lerSetoresOcupacoes(varAux)).ToList();
+            return setores.Select(varAux => SetorOcupacaoConvertion.lerSetoresOcupacoes(varAux)).ToList();
         }
 
 
-        public async Task<LerSetor_OcupacaoDTO2> ObterSetorPorId(int setorIrd)
+        public async Task<LerSetorOcupacaoDTO2> ObterSetorPorId(int setorIrd)
         {
             SetorOcupacao? setoresQuery = await _repSetorOcupacao.ObterSetorPorId(setorIrd);
             if (setoresQuery == null)
                 throw new DomainException("Nenhum setor de ocupação encontrado");
 
-            return Setor_OcupacaoConvertion.lerSetoresOcupacoes(setoresQuery);
+            return SetorOcupacaoConvertion.lerSetoresOcupacoes(setoresQuery);
         }
 
 
-        public async Task<LerSetor_OcupacaoDTO2> ObterSetorNome(string setorNome)
+        public async Task<LerSetorOcupacaoDTO2> ObterSetorNome(string setorNome)
         {
             SetorOcupacao? setoresQuery = await _repSetorOcupacao.ObterSetorPorNome(setorNome);
             if (setoresQuery == null)
                 throw new DomainException("Nenhum setor de ocupação encontrado");
 
-            return Setor_OcupacaoConvertion.lerSetoresOcupacoes(setoresQuery);
+            return SetorOcupacaoConvertion.lerSetoresOcupacoes(setoresQuery);
         }
 
 
-        public async Task<LerSetor_OcupacaoDTO2> ObterSetorPorArea(int areaId, string? nomeArea)
+        public async Task<LerSetorOcupacaoDTO2> ObterSetorPorArea(int areaId, string? nomeArea)
         {
             AreaOcupacao? areaQuery = _repArea.BuscarPorId(areaId) ?? _repArea.BuscarPorNome(nomeArea);
             if (areaQuery == null)
@@ -63,10 +63,10 @@ namespace NextHire_API.Applications.Services
             if (setorQuery == null)
                 throw new DomainException("Nenhum setor de ocupação encontrado para a área especificada.");
 
-            return Setor_OcupacaoConvertion.lerSetoresOcupacoes(setorQuery);
+            return SetorOcupacaoConvertion.lerSetoresOcupacoes(setorQuery);
         }
 
-        public async Task<IEnumerable<LerSetor_OcupacaoDTO2?>> ObterListagemSetoresPorEmpresaEPorArea(int empresaId,
+        public async Task<IEnumerable<LerSetorOcupacaoDTO2?>> ObterListagemSetoresPorEmpresaEPorArea(int empresaId,
             string? empresaNome, string? nomeArea, int areaId)
         {
             AreaOcupacao? areaQuery = _repArea.BuscarPorId(areaId) ?? _repArea.BuscarPorNome(nomeArea);
@@ -81,10 +81,10 @@ namespace NextHire_API.Applications.Services
             if (setorQuery == null)
                 throw new DomainException("Setor não encontrado");
 
-            return setorQuery.Select(varAux => Setor_OcupacaoConvertion.lerSetoresOcupacoes(varAux)).ToList();
+            return setorQuery.Select(varAux => SetorOcupacaoConvertion.lerSetoresOcupacoes(varAux)).ToList();
         }
 
-        public async Task<IEnumerable<LerSetor_OcupacaoDTO2>> ObterSetoresPorEmpresa(int empresaId,
+        public async Task<IEnumerable<LerSetorOcupacaoDTO2>> ObterSetoresPorEmpresa(int empresaId,
             string? nomeEmpresa)
         {
             Empresa? empresaQuery = await _repEmpresa.BuscarPorId(empresaId) ??
@@ -94,21 +94,21 @@ namespace NextHire_API.Applications.Services
 
             IEnumerable<SetorOcupacao?> setorOcupacaoQuery =
                 await _repSetorOcupacao.ObterSetoresPorEmpresa(empresaQuery.EmpresaId, empresaQuery.Nome);
-            return setorOcupacaoQuery.Select(varAux => Setor_OcupacaoConvertion.lerSetoresOcupacoes(varAux)).ToList();
+            return setorOcupacaoQuery.Select(varAux => SetorOcupacaoConvertion.lerSetoresOcupacoes(varAux)).ToList();
         }
         
-        public async Task<CriarSetor_OcupacaoDTO> Adicionar(CriarSetor_OcupacaoDTO criarDTO)
+        public async Task<CriarSetorOcupacaoDTO> Adicionar(CriarSetorOcupacaoDTO criarDTO)
         {
             if (string.IsNullOrWhiteSpace(criarDTO.nomeSetor))
                 throw new DomainException("O nome do setor é obrigatório.");
 
-            AreaOcupacao? area = _repArea.BuscarPorId(criarDTO.areaId) ?? _repArea.BuscarPorNome(criarDTO.nomeArea);
-            Empresa? empresa = await _repEmpresa.BuscarPorId(criarDTO.empresaId) ?? await _repEmpresa.BuscarPorNome(criarDTO.nomeEmpresa);
+            AreaOcupacao? area = _repArea.BuscarPorId(criarDTO.areaId) ?? _repArea.BuscarPorNome(criarDTO.nomeSetor);
+            Empresa? empresa = await _repEmpresa.BuscarPorId(criarDTO.empresaId);
 
             if (area == null || empresa == null)
                 throw new DomainException("Empresa e/ou Área não encontrada.");
             
-            SetorOcupacao? setorExistente = await _repSetorOcupacao.ObterSetorPorAreaEmpresa(criarDTO.nomeEmpresa, criarDTO.empresaId, criarDTO.areaId, criarDTO.nomeSetor, criarDTO.nomeArea);
+            SetorOcupacao? setorExistente = await _repSetorOcupacao.ObterSetorPorAreaEmpresa(criarDTO.empresaId, criarDTO.areaId, criarDTO.nomeSetor);
             if (setorExistente != null)
                 throw new DomainException("Já existe um setor com este nome nesta empresa.");
             
@@ -127,10 +127,10 @@ namespace NextHire_API.Applications.Services
 
             await _repSetorOcupacao.Adicionar(novoSetor);
 
-            return Setor_OcupacaoConvertion.CriarSetorOcupacao(novoSetor);
+            return SetorOcupacaoConvertion.CriarSetorOcupacao(novoSetor);
         }
         
-        public async Task<AtualizarSetor_OcupacaoDTO?> Atualizar(int setorId, AtualizarSetor_OcupacaoDTO atualizarSetorDTO)
+        public async Task<AtualizarSetorOcupacaoDTO?> Atualizar(int setorId, AtualizarSetorOcupacaoDTO atualizarSetorDTO)
         {
             SetorOcupacao? setorQuery = await _repSetorOcupacao.ObterSetorPorId(setorId);
             if (setorQuery == null)
@@ -156,16 +156,6 @@ namespace NextHire_API.Applications.Services
                 setorQuery.AreaOcupacaoId = atualizarSetorDTO.areaId.Value;
             }
 
-            // 3. Atualiza Empresa (se informada)
-            if (atualizarSetorDTO.empresaId.HasValue && atualizarSetorDTO.empresaId != setorQuery.EmpresaId)
-            {
-                Empresa? empresa = await _repEmpresa.BuscarPorId(atualizarSetorDTO.empresaId.Value);
-                if (empresa == null)
-                    throw new DomainException("Empresa não encontrada.");
-
-                setorQuery.EmpresaId = atualizarSetorDTO.empresaId.Value;
-            }
-
             // 4. Atualiza a relação de Gestores (se informada)
             if (atualizarSetorDTO.gestorIds != null)
             {
@@ -174,11 +164,11 @@ namespace NextHire_API.Applications.Services
             }
 
             await _repSetorOcupacao.Atualizar(setorQuery);
-            return Setor_OcupacaoConvertion.AtualizarSetorOcupacao(setorQuery);
+            return SetorOcupacaoConvertion.AtualizarSetorOcupacao(setorQuery);
         }
 
 
-        public async Task<LerSetor_OcupacaoDTO2?> RemoverSetor(int setorId, int areaId, int empresaId, string? nomeEmpresa, string? nomeArea)
+        public async Task<LerSetorOcupacaoDTO2?> RemoverSetor(int setorId, int areaId, int empresaId, string? nomeEmpresa, string? nomeArea)
         {
             AreaOcupacao? areaOcupacaoQuery =  _repArea.BuscarPorNome(nomeArea) ??_repArea.BuscarPorId(areaId);
             Empresa? empresaQuery =
@@ -192,7 +182,7 @@ namespace NextHire_API.Applications.Services
                 throw new DomainException("Setor não encontrado.");
             await _repSetorOcupacao.ExcluirSetor(setorQuery2.SetorOcupacaoId);
             
-            return Setor_OcupacaoConvertion.lerSetoresOcupacoes(setorQuery2);
+            return SetorOcupacaoConvertion.lerSetoresOcupacoes(setorQuery2);
         }
     
 }

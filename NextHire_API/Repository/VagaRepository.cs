@@ -29,20 +29,35 @@ namespace NextHire_API.Repository
             => await OrdemImportancia(_context.Vaga
                 .Include(v => v.AnalistaRhNavigation)
                 .Include(v => v.Empresa))
+                .Include(v => v.CurriculoVaga)
+                .Include(v => v.Setor)
+                    .ThenInclude(s => s.AreaOcupacao)
+                .Include(v => v.HabilidadeVaga)
+                    .ThenInclude(h => h.Habilidade)
+                // .ThenInclude(varAux => varAux.)
                 .ToListAsync();
 
         public async Task<List<Vaga>> ListarPorEmpresaId(int empresaId)
             => await OrdemImportancia(_context.Vaga
                 .Include(v => v.Empresa)
                 .Include(v => v.AnalistaRhNavigation)
+                .Include(v => v.CurriculoVaga)
+                .Include(v => v.Setor)
+                    .ThenInclude(s => s.AreaOcupacao)
+                .Include(v => v.HabilidadeVaga)
+                    .ThenInclude(h => h.Habilidade)
                 .Where(v => v.EmpresaId == empresaId))
                 .ToListAsync();
-                
+
         public async Task<List<Vaga>> ListarPorSetorId(int setorId)
             => await OrdemImportancia(_context.Vaga
                 .Include(v => v.Empresa)
                 .Include(v => v.AnalistaRhNavigation)
+                .Include(v => v.CurriculoVaga)
                 .Include(v => v.Setor)
+                    .ThenInclude(s => s.AreaOcupacao)
+                .Include(v => v.HabilidadeVaga)
+                    .ThenInclude(h => h.Habilidade)
                 .Where(v => v.SetorId == setorId))
                 .ToListAsync();
 
@@ -50,6 +65,12 @@ namespace NextHire_API.Repository
             => await _context.Vaga
                 .Include(v => v.Empresa)
                 .Include(v => v.AnalistaRhNavigation)
+                .Include(v => v.CurriculoVaga)
+                .Include(v => v.Setor)
+                    .ThenInclude(s => s.AreaOcupacao)
+                .Include(v => v.HabilidadeVaga)
+                    .ThenInclude(h => h.Habilidade)
+                .Include(v => v.Gestor)
                 .FirstOrDefaultAsync(v => v.VagaId == vagaId)
                     ?? throw new DomainException("Vaga não encontrada.");
 
@@ -57,6 +78,11 @@ namespace NextHire_API.Repository
             => await OrdemImportancia(_context.Vaga
                 .Include(v => v.Empresa)
                 .Include(v => v.AnalistaRhNavigation)
+                .Include(v => v.CurriculoVaga)
+                .Include(v => v.Setor)
+                    .ThenInclude(s => s.AreaOcupacao)
+                .Include(v => v.HabilidadeVaga)
+                    .ThenInclude(h => h.Habilidade)
                 .Where(v => v.Titulo.Contains(titulo)))
                 .ToListAsync();
 
@@ -64,6 +90,11 @@ namespace NextHire_API.Repository
             => await OrdemImportancia(_context.Vaga
                 .Include(v => v.Empresa)
                 .Include(v => v.AnalistaRhNavigation)
+                .Include(v => v.CurriculoVaga)
+                .Include(v => v.Setor)
+                    .ThenInclude(s => s.AreaOcupacao)
+                .Include(v => v.HabilidadeVaga)
+                    .ThenInclude(h => h.Habilidade)
                 .Where(v => v.StatusVaga == status))
                 .ToListAsync();
 
@@ -73,10 +104,22 @@ namespace NextHire_API.Repository
             await _context.SaveChangesAsync();
         }
 
+        public async Task<List<Usuario>> ListarGestoresPorSetor(int setorId)
+            => await _context.SetorOcupacao
+                .Where(s => s.SetorOcupacaoId == setorId)
+                .SelectMany(s => s.Gestor)
+                .Where(g => !string.IsNullOrWhiteSpace(g.Email))
+                .Distinct()
+                .ToListAsync();
+
         public async Task Atualizar(int vagaId, Vaga vaga)
         {
-            var vagaExistente = await _context.Vaga.FindAsync(vagaId)
+            var vagaExistente = await _context.Vaga
+                .Include(v => v.HabilidadeVaga)
+                .FirstOrDefaultAsync(v => v.VagaId == vagaId)
                 ?? throw new DomainException("Vaga não encontrada.");
+
+            bool habilidadesAlteradas = false;
 
             vagaExistente.AnalistaRh = vaga.AnalistaRh;
             vagaExistente.SetorId = vaga.SetorId;
@@ -90,7 +133,49 @@ namespace NextHire_API.Repository
             vagaExistente.TempoExperienciaDesejado = vaga.TempoExperienciaDesejado;
             vagaExistente.Titulo = vaga.Titulo;
 
-            if (!_context.Entry(vagaExistente).Properties.Any(p => p.IsModified))
+            if (vaga.Cargo is not null)
+                vagaExistente.Cargo = vaga.Cargo;
+
+            if (!string.IsNullOrWhiteSpace(vaga.LocalEndereco))
+                vagaExistente.LocalEndereco = vaga.LocalEndereco;
+
+            //? substitui os vínculos de habilidade enviados pelo formulário (lista vazia limpa tudo)
+            if (vaga.HabilidadeVaga is not null)
+            {
+                var atuais = vagaExistente.HabilidadeVaga.ToDictionary(h => h.HabilidadeId, h => h.NivelHabilidade);
+                var novos = vaga.HabilidadeVaga
+                    .GroupBy(h => h.HabilidadeId)
+                    .ToDictionary(grupo => grupo.Key, grupo => grupo.First().NivelHabilidade);
+
+                foreach (HabilidadeVaga atual in vagaExistente.HabilidadeVaga.ToList())
+                {
+                    if (!novos.TryGetValue(atual.HabilidadeId, out int nivel))
+                    {
+                        _context.HabilidadeVaga.Remove(atual);
+                        habilidadesAlteradas = true;
+                        continue;
+                    }
+
+                    if (atual.NivelHabilidade != nivel)
+                    {
+                        atual.NivelHabilidade = nivel;
+                        habilidadesAlteradas = true;
+                    }
+                }
+
+                foreach (var novo in novos.Where(item => !atuais.ContainsKey(item.Key)))
+                {
+                    vagaExistente.HabilidadeVaga.Add(new HabilidadeVaga
+                    {
+                        VagaId = vagaId,
+                        HabilidadeId = novo.Key,
+                        NivelHabilidade = novo.Value
+                    });
+                    habilidadesAlteradas = true;
+                }
+            }
+
+            if (!habilidadesAlteradas && !_context.Entry(vagaExistente).Properties.Any(p => p.IsModified))
                 throw new DomainException("Nenhuma alteração foi feita na vaga.");
 
             await _context.SaveChangesAsync();

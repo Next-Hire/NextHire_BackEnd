@@ -7,13 +7,17 @@ using NextHire_API.Interfaces;
 using System.Text.Json;
 using NextHireAPI.Convertions.DomainToDTO;
 using NextHireAPI.Domains;
+using System.Runtime.CompilerServices;
+using Microsoft.IdentityModel.Tokens;
+using NextHire_API.Repository;
 
 namespace NextHire_API.Applications.Convertions.DomainToDto
 {
     public static class CurriculoVagaToDTO
-    {
+    {            
         public static ListarCurriculoVagaDto CurriculoVagaToDto(CurriculoVaga curriculoVaga)
         {
+            
             double ObterNotaMedia()
             {
                 List<CandidatoQuestao> questoesCandidato = curriculoVaga.Curriculo.Candidato.CandidatoQuestao?.ToList() ?? new List<CandidatoQuestao>();
@@ -33,12 +37,12 @@ namespace NextHire_API.Applications.Convertions.DomainToDto
                 double notaCompatibilidade = 0;
 
                 // Lógica para calcular a compatibilidade
-
                 return notaCompatibilidade; // Retorna a nota de compatibilidade original por enquanto
             }
 
             if (curriculoVaga == null)
                 throw new DomainException("O objeto CurriculoVaga não pode ser nulo.");
+
 
             return new ListarCurriculoVagaDto
             {
@@ -47,7 +51,7 @@ namespace NextHire_API.Applications.Convertions.DomainToDto
                 NotaMediaQuestoes = ObterNotaMedia(),
                 NomeVaga = curriculoVaga.Vaga.Titulo,
                 NotaCompatibilidadeVaga = ObterCompatibilidade(
-                    curriculoVaga.Vaga.Habilidade.ToList(),
+                    curriculoVaga.Vaga.HabilidadeVaga.Select(v => v.Habilidade).ToList(),
                     curriculoVaga.Curriculo.Candidato.HabilidadeCandidato.Select(hc => hc.Habilidade).ToList()),
                 VagaId = curriculoVaga.VagaId,
                 DataHoraInscricao = curriculoVaga.DataHoraInscricao,

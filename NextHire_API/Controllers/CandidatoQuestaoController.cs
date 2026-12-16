@@ -138,31 +138,54 @@ namespace NextHireAPI.Controllers
             }
         }
 
+        // // GET: api/CandidatoQuestao/em-branco/candidato/10/vaga/5
+        // /// <summary>Lista as questões de uma vaga que o candidato ainda não respondeu.</summary>
+        // /// <param name="candidatoId">ID do candidato a ser verificado.</param>
+        // /// <param name="vagaId">ID da vaga cujas questões serão verificadas.</param>
+        // /// <returns>Lista de questões sem resposta do candidato na vaga informada.</returns>
+        // [HttpGet("em-branco/candidato/{candidatoId}/vaga/{vagaId}")]
+        // [Authorize(Roles = "Candidato,Gestor,AnalistaRh,Adm")]
+        // [SwaggerOperation(Summary = "Lista as questões em branco de um candidato por vaga", Description = "Retorna as questões da vaga informada que ainda não foram respondidas pelo candidato informado.")]
+        // [SwaggerResponse(200, "Questões listadas com sucesso.", typeof(List<Questao>))]
+        // [SwaggerResponse(404, "Nenhuma questão em branco encontrada para o candidato e vaga informados.")]
+        // public async Task<ActionResult<List<Questao?>>> ListarPorQuestoesEmBranco(int candidatoId, int vagaId)
+        // {
+        //     try
+        //     {
+        //         var query = await _candQuestaoService.ListarPorQuestoesEmBranco(candidatoId, vagaId);
+        //         return Ok(query);
+        //     }
+        //
+        //     catch(DomainException ex)
+        //     {
+        //         return NotFound(ex.Message);
+        //     }
+        //
+        // }
+
         // GET: api/CandidatoQuestao/em-branco/candidato/10/vaga/5
         /// <summary>Lista as questões de uma vaga que o candidato ainda não respondeu.</summary>
         /// <param name="candidatoId">ID do candidato a ser verificado.</param>
         /// <param name="vagaId">ID da vaga cujas questões serão verificadas.</param>
-        /// <returns>Lista de questões sem resposta do candidato na vaga informada.</returns>
+        /// <returns>Lista de questões sem resposta do candidato na vaga informada, com alternativas sem gabarito.</returns>
         [HttpGet("em-branco/candidato/{candidatoId}/vaga/{vagaId}")]
         [Authorize(Roles = "Candidato,Gestor,AnalistaRh,Adm")]
-        [SwaggerOperation(Summary = "Lista as questões em branco de um candidato por vaga", Description = "Retorna as questões da vaga informada que ainda não foram respondidas pelo candidato informado.")]
-        [SwaggerResponse(200, "Questões listadas com sucesso.", typeof(List<Questao>))]
+        [SwaggerOperation(Summary = "Lista as questões em branco de um candidato por vaga", Description = "Retorna as questões da vaga informada que ainda não foram respondidas pelo candidato informado, com alternativas sem gabarito.")]
+        [SwaggerResponse(200, "Questões listadas com sucesso.", typeof(List<LerCandidatoQuestaoDTO>))]
         [SwaggerResponse(404, "Nenhuma questão em branco encontrada para o candidato e vaga informados.")]
-        public async Task<ActionResult<List<Questao?>>> ListarPorQuestoesEmBranco(int candidatoId, int vagaId)
+        public async Task<ActionResult<List<LerCandidatoQuestaoDTO>>> ListarPorQuestoesEmBranco(int candidatoId, int vagaId)
         {
             try
             {
                 var query = await _candQuestaoService.ListarPorQuestoesEmBranco(candidatoId, vagaId);
                 return Ok(query);
             }
-
-            catch(DomainException ex)
+            catch (DomainException ex)
             {
                 return NotFound(ex.Message);
             }
- 
         }
-
+        
         // // GET: api/CandidatoQuestao/gabarito/candidato/10?vagaId=5 (vagaId opcional)
         // [HttpGet("gabarito/candidato/{candidatoId}")]
         // public async Task<IActionResult> ListarRespostasComGabarito(int candidatoId, [FromQuery] int? vagaId = null)
@@ -212,7 +235,7 @@ namespace NextHireAPI.Controllers
         /// <returns>Status 201 indicando que a resposta foi registrada.</returns>
         [HttpPost]
         [Authorize(Roles = "Candidato,AnalistaRh,Adm")]
-        [SwaggerOperation(Summary = "Salva a resposta de um candidato a uma questão", Description = "Registra a resposta do candidato à questão informada. Aceita resposta simples (verdadeiro/falso ou texto) ou lista de alternativas para múltipla escolha. Requer perfil de Candidato, Analista de RH ou Administrador.")]
+        [SwaggerOperation(Summary = "Salva a resposta de um candidato a uma questão", Description = "Registra a resposta do candidato à questão informada. Aceita resposta simples (verdadeiro/falso ou texto) ou lista de alternativas para múltipla escolha. Requer perfil de Candidato, Analista de RH ou Adm.")]
         [SwaggerResponse(201, "Resposta registrada com sucesso.")]
         [SwaggerResponse(400, "Dados inválidos: questão, candidato ou payload da resposta incorretos.")]
         public async Task<ActionResult<LerCandidatoQuestaoDTO>> Adicionar([FromBody] CriarCandidatoQuestaoDTO dto)
@@ -237,7 +260,7 @@ namespace NextHireAPI.Controllers
         /// <returns>Dados da resposta removida.</returns>
         [HttpDelete("candidato/{candidatoId}/questao/{questaoId}")]
         [Authorize(Roles = "AnalistaRh,Adm")]
-        [SwaggerOperation(Summary = "Remove a resposta de um candidato a uma questão", Description = "Exclui a resposta do candidato informado à questão informada e retorna os dados da resposta removida. Requer perfil de Analista de RH ou Administrador.")]
+        [SwaggerOperation(Summary = "Remove a resposta de um candidato a uma questão", Description = "Exclui a resposta do candidato informado à questão informada e retorna os dados da resposta removida. Requer perfil de Analista de RH ou Adm.")]
         [SwaggerResponse(200, "Resposta removida com sucesso.", typeof(LerCandidatoQuestaoDTO))]
         [SwaggerResponse(404, "Resposta não encontrada para o candidato e questão informados.")]
         public async Task<ActionResult<LerCandidatoQuestaoDTO>> Excluir(int candidatoId, int questaoId)

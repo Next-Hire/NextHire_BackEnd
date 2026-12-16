@@ -1,6 +1,8 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Logging;
 using Swashbuckle.AspNetCore.Annotations;
+using NextHire_API.Applications.Services;
 using NextHireAPI.Applications.Services;
 using NextHire_API.Domains;
 using NextHire_API.Exceptions;
@@ -14,8 +16,15 @@ namespace NextHireAPI.Controllers
     public class VagaController : ControllerBase
     {
         private readonly VagaService _service;
+        private readonly ILogger<VagaController> _logger;
 
-        public VagaController(VagaService service) => _service = service;
+        public VagaController(
+            VagaService service,
+            ILogger<VagaController> logger)
+        {
+            _service = service;
+            _logger = logger;
+        }
 
         /// <summary>Lista todas as vagas cadastradas, ordenadas por importância (abertas primeiro, prioridade alta > media > baixa, abertura mais recente e fechamento como desempate).</summary>
         /// <returns>Lista completa de vagas com empresa, analista responsável e dados de remuneração.</returns>
@@ -129,21 +138,82 @@ namespace NextHireAPI.Controllers
             }
         }
 
+        /// <summary>Gera e retorna o PDF com os detalhes da vaga.</summary>
+        /// <param name="vagaId">ID da vaga.</param>
+        /// <returns>Arquivo PDF da vaga.</returns>
+        [HttpGet("{vagaId}/pdf")]
+        [Authorize(Roles = "AnalistaRh,Adm")]
+        [SwaggerOperation(Summary = "Baixa o PDF da vaga", Description = "Gera o PDF com os detalhes da vaga a partir do ID e o retorna como download. Requer perfil de Analista de RH ou Adm.")]
+        [SwaggerResponse(200, "PDF gerado com sucesso.")]
+        [SwaggerResponse(404, "Vaga não encontrada.")]
+        public async Task<IActionResult> BaixarPdf(int vagaId)
+        {
+            try
+            {
+                byte[] pdf = await _service.GerarPdf(vagaId);
+                return File(pdf, "application/pdf", $"vaga-{vagaId}.pdf");
+            }
+            catch (DomainException ex)
+            {
+                return NotFound(ex.Message);
+            }
+        }
+
+        /// <summary>Envia a vaga por e-mail para todos os gestores vinculados, com PDF em anexo e link do app.</summary>
+        /// <param name="vagaId">ID da vaga que será enviada.</param>
+        /// <returns>Quantidade de gestores notificados.</returns>
+        [HttpPost("{vagaId}/enviar-gestores")]
+        [Authorize(Roles = "AnalistaRh,Adm")]
+        [SwaggerOperation(Summary = "Envia a vaga para os gestores", Description = "Gera um PDF com os detalhes da vaga e envia por e-mail para todos os gestores vinculados à vaga, incluindo o link de visualização no app. Requer perfil de Analista de RH ou Adm.")]
+        [SwaggerResponse(200, "E-mails enviados com sucesso.")]
+        [SwaggerResponse(400, "Vaga inexistente ou sem gestores vinculados.")]
+        public async Task<IActionResult> EnviarParaGestores(int vagaId)
+        {
+            try
+            {
+                int enviados = await _service.EnviarParaGestores(vagaId);
+
+                return Ok(new
+                {
+                    mensagem = $"{enviados} e-mail(s) enviado(s) para os gestores da vaga.",
+                    enviados
+                });
+            }
+            catch (DomainException ex)
+            {
+                return BadRequest(ex.Message);
+            }
+        }
+
         /// <summary>Cadastra uma nova vaga no sistema.</summary>
         /// <param name="vaga">Dados da vaga: título, descrição, empresa, setor, analista responsável, remuneração, tipo da vaga, prioridade, idiomas e data de fechamento.</param>
         /// <returns>Mensagem de confirmação do cadastro.</returns>
         [HttpPost]
-        [Authorize(Roles = "AnalistaRh,Adm")]
-        [SwaggerOperation(Summary = "Cadastra uma nova vaga", Description = "Cria uma vaga vinculada a uma empresa e setor, com remuneração, tipo (nova_funcao, substituicao, expansao_equipe), prioridade (alta, media, baixa) e data de fechamento. Requer perfil de Analista de RH ou Administrador.")]
+        [Authorize(Roles = "AnalistaRh")]
+        [SwaggerOperation(Summary = "Cadastra uma nova vaga", Description = "Cria uma vaga vinculada a uma empresa e setor, com remuneração, tipo (nova_funcao, substituicao, expansao_equipe), prioridade (alta, media, baixa) e data de fechamento. Requer perfil de Analista de RH ou Adm.")]
         [SwaggerResponse(201, "Vaga cadastrada com sucesso.")]
         [SwaggerResponse(400, "Dados inválidos: remuneração, tipo ou prioridade fora dos valores aceitos.")]
         public async Task<IActionResult> Adicionar([FromBody] AdicionarVagaDto vaga)
         {
             try
             {
-                await _service.Adicionar(vaga);
+                int vagaId = await _service.Adicionar(vaga);
 
-                return StatusCode(201, "Vaga cadastrada com sucesso.");
+                // Envia e-mails para gestores após o cadastro da vaga
+                try
+                {
+                    await _service.EnviarParaGestores(vagaId);
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogWarning(ex, "Não foi possível enviar a vaga {vagaId} para os gestores.", vagaId);
+                }
+
+                return StatusCode(201, new
+                {
+                    mensagem = "Vaga cadastrada com sucesso.",
+                    vagaId
+                });
             }
             catch (DomainException ex)
             {
@@ -157,7 +227,7 @@ namespace NextHireAPI.Controllers
         /// <returns>Mensagem de confirmação da atualização.</returns>
         [HttpPatch("{vagaId}")]
         [Authorize(Roles = "AnalistaRh,Adm")]
-        [SwaggerOperation(Summary = "Atualiza uma vaga existente", Description = "Substitui os dados da vaga informada. Exige remuneração e tipo válidos. Requer perfil de Analista de RH ou Administrador.")]
+        [SwaggerOperation(Summary = "Atualiza uma vaga existente", Description = "Substitui os dados da vaga informada. Exige remuneração e tipo válidos. Requer perfil de Analista de RH ou Adm.")]
         [SwaggerResponse(204, "Vaga atualizada com sucesso.")]
         [SwaggerResponse(400, "Dados inválidos, vaga inexistente ou nenhuma alteração detectada.")]
         public async Task<IActionResult> Atualizar(int vagaId, [FromBody] AtualizarVagaDto vaga)
@@ -166,7 +236,7 @@ namespace NextHireAPI.Controllers
             {
                 await _service.Atualizar(vagaId, vaga);
 
-                return StatusCode(204, "Vaga atualizada com sucesso.");
+                return NoContent();
             }
             catch (DomainException ex)
             {
@@ -179,7 +249,7 @@ namespace NextHireAPI.Controllers
         /// <returns>Resposta vazia com status 204.</returns>
         [HttpDelete("{vagaId}")]
         [Authorize(Roles = "AnalistaRh,Adm")]
-        [SwaggerOperation(Summary = "Remove uma vaga", Description = "Exclui definitivamente a vaga informada. Requer perfil de Analista de RH ou Administrador.")]
+        [SwaggerOperation(Summary = "Remove uma vaga", Description = "Exclui definitivamente a vaga informada. Requer perfil de Analista de RH ou Adm.")]
         [SwaggerResponse(204, "Vaga removida com sucesso.")]
         [SwaggerResponse(400, "Vaga não encontrada ou erro ao remover.")]
         public async Task<IActionResult> Remover(int vagaId)

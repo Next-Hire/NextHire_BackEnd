@@ -11,11 +11,12 @@ public partial class Habilidade
     public string Codigo { get; set; } = null!;
 
     public string Nome { get; set; } = null!;
+    public string? Descricao { get; set; }
 
     public virtual ICollection<AvaliacaoHabilidade> AvaliacaoHabilidade { get; set; } = new List<AvaliacaoHabilidade>();
 
     public virtual ICollection<HabilidadeCandidato> HabilidadeCandidato { get; set; } = new List<HabilidadeCandidato>();
 
-    public virtual ICollection<Vaga> Vaga { get; set; } = new List<Vaga>();
+    public virtual ICollection<HabilidadeVaga> HabilidadeVaga { get; set; } = new List<HabilidadeVaga>();
 
 }

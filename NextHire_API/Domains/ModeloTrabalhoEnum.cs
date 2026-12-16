@@ -3,7 +3,7 @@ using NpgsqlTypes;
 
 namespace NextHire_API.Domains;
 
-public enum ModeloTrabaloEnum
+public enum ModeloTrabalhoEnum
 {
     [PgName("hibrido")]
     Hibrido = 0,

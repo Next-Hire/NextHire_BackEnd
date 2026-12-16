@@ -37,7 +37,12 @@ namespace NextHire_API.Applications.Auth
                 new Claim(ClaimTypes.Name, usuario.Nome),
                 new Claim(ClaimTypes.Email, usuario.Email),
                 new Claim(ClaimTypes.Role, usuario.TipoUsuario.ToString())
+                // new Claim(ClaimTypes.)
             };
+
+            int? empresaId = usuario?.Empresa?.FirstOrDefault()?.EmpresaId;
+            if (empresaId.HasValue)
+                claims.Add(new Claim("empresaId", empresaId.Value.ToString()));
 
             var token = new JwtSecurityToken(
                 issuer: issuer,

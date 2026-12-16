@@ -35,7 +35,18 @@ namespace NextHireAPI.Repository
             => await _context.Usuario
                 .Where(u => u.TipoUsuario == TipoUsuarioEnum.Candidato)
                 .ToListAsync();
+        
+        
 
+        public async Task<Usuario> BuscarCandidatoPeloNome(string nome)
+            => await _context.Usuario
+                .FirstOrDefaultAsync(u => u.TipoUsuario == TipoUsuarioEnum.Candidato && u.Nome == nome);
+
+
+        public async Task<List<Usuario>> ListaDeBuscarCandidatoPeloNome(string nome)
+            => await _context.Usuario
+            .Where(u => u.TipoUsuario == TipoUsuarioEnum.Candidato && u.Nome == nome)
+            .ToListAsync();
         public async Task<Usuario> BuscarFuncionarioPorId(int funcionarioId)
         {
             Usuario funcionario = await _context.Usuario
@@ -48,8 +59,17 @@ namespace NextHireAPI.Repository
             return funcionario;
         }
 
+
+        public async Task<List<Usuario>> ListarGestoresPorEmpresa(int empresaId)
+      => await _context.Usuario
+          .Include(u => u.Empresa)
+          .Where(u => u.Empresa.Any(e => e.EmpresaId == empresaId)
+                      && u.TipoUsuario == TipoUsuarioEnum.Gestor)
+          .ToListAsync();
+
         public async Task<Usuario> BuscarUsuarioPorEmail(string email)
             => await _context.Usuario
+                .Include(u => u.Empresa)
                 .FirstOrDefaultAsync(u => u.Email == email)
                 ?? throw new DomainException($"Usuario não localizado,");
 

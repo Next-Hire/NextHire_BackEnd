@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using NextHire_API.Applications.Convertions.DomainToDTO;
 using NextHire_API.Domains;
 using NextHire_API.DTOs.CandidatoProcessoSeletivoDTO;
@@ -5,22 +6,98 @@ using NextHire_API.Exceptions;
 using NextHire_API.Interfaces;
 using NextHireAPI.Interfaces;
 using Microsoft.EntityFrameworkCore;
+using NextHire_API.Applications.Email;
 
 namespace NextHire_API.Applications.Services;
 
 public class CandidatoProcessoSeletivoService
 {
+    // caso seja necessário fazer upload de ranking no nextAgent
+    private static readonly ConcurrentDictionary<int, byte> _vagasEmProcessamento = new();
+    
     private readonly IUsuarioRepository _usuarioRep;
     private readonly IProcessoSeletivoRepository _processoSeletivoRepository;
     private readonly IProcessoSeletivoCandidatoRepository _rep;
+    private readonly NotificationService _notifications;
+    private readonly IServiceScopeFactory _scopeFactory;
 
     public CandidatoProcessoSeletivoService(IUsuarioRepository usuarioRep,
-        IProcessoSeletivoRepository processoSeletivoRepository, IProcessoSeletivoCandidatoRepository rep)
+        IProcessoSeletivoRepository processoSeletivoRepository, IProcessoSeletivoCandidatoRepository rep,
+        NotificationService notifications, IServiceScopeFactory scopeFactory)
     {
         _usuarioRep = usuarioRep;
         _processoSeletivoRepository = processoSeletivoRepository;
         _rep = rep;
+        _notifications = notifications;
+        _scopeFactory = scopeFactory;
     }
+    
+    
+    public async Task<PainelProcessoSeletivoDTO> ObterPainelCandidatos(
+        int processoSeletivoId,
+        string? busca = null)
+    {
+        if (processoSeletivoId <= 0)
+            throw new DomainException("O ID do processo seletivo deve ser maior que zero.");
+
+        var processo = await _processoSeletivoRepository.BuscarProcessoSeletivoPorId(processoSeletivoId)
+                       ?? throw new DomainException("Processo seletivo não encontrado.");
+
+        var totalCandidatos = await _rep.ContarCandidatosDoProcesso(processoSeletivoId);
+        var relacoes = await _rep.ListarCandidatosPainel(processoSeletivoId, processo.VagaId, busca);
+
+        return CandidatoProcessoSeletivoToDTO.LerPainel(processo, relacoes, totalCandidatos);
+    }
+    
+    public async Task<PainelProcessoSeletivoDTO2> ObterPainelCandidatosV2(
+        int processoSeletivoId,
+        string? busca = null)
+    {
+        if (processoSeletivoId <= 0)
+            throw new DomainException("O ID do processo seletivo deve ser maior que zero.");
+
+        var processo = await _processoSeletivoRepository.BuscarProcessoSeletivoPorId(processoSeletivoId)
+                       ?? throw new DomainException("Processo seletivo não encontrado.");
+
+        var totalCandidatos = await _rep.ContarCandidatosDoProcesso(processoSeletivoId);
+        var relacoes = await _rep.ListarCandidatosPainel2(processoSeletivoId, processo.VagaId, busca);
+
+        var painel = CandidatoProcessoSeletivoToDTOV2.LerPainel(processo, relacoes, totalCandidatos);
+
+        DispararAvaliacaoPendentesSeNecessario(processo.VagaId, painel);
+
+        return painel;
+    }
+
+    private void DispararAvaliacaoPendentesSeNecessario(int vagaId, PainelProcessoSeletivoDTO2 painel)
+    {
+        bool existemPendentes = painel.candidatos.Any(c =>
+            c.notaGeralPercentual == null &&
+            string.IsNullOrWhiteSpace(c.comentarioCurriculo));
+
+        if (!existemPendentes || !_vagasEmProcessamento.TryAdd(vagaId, 0))
+            return;
+
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                using var scope = _scopeFactory.CreateScope();
+                var avaliacaoService = scope.ServiceProvider.GetRequiredService<AvaliacaoAgenteService>();
+                await avaliacaoService.AvaliarPendentesPorVaga(vagaId);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"[Ranking] Erro ao processar avaliações pendentes da vaga {vagaId}: {ex.Message}");
+            }
+            finally
+            {
+                _vagasEmProcessamento.TryRemove(vagaId, out _);
+            }
+        });
+    }
+    
+    
     
     public async Task<List<LerCandidatoProcessoDTO>> Listar()
     {
@@ -111,6 +188,9 @@ public class CandidatoProcessoSeletivoService
 
         await _rep.AdicionarCandidatoProcesso(novaRelacao);
 
+        try { await _notifications.StatusAtualizado(dto.CandidatoId, dto.ProcessoSeletivoId, dto.StatusRelacao); }
+        catch (Exception) { }
+
         // Atribui as navegações já carregadas para retornar nomeCandidato e nomeProcesso preenchidos
         novaRelacao.Candidato = usuario;
         novaRelacao.ProcessoSeletivo = processo;
@@ -169,6 +249,13 @@ public class CandidatoProcessoSeletivoService
         }).ToList();
 
         await _rep.AdicionarCandidatosNoProcesso(novasRelacoes);
+
+        foreach (CandidatoProcessoSeletivo relacao in novasRelacoes)
+        {
+            try { await _notifications.StatusAtualizado(relacao.CandidatoId, relacao.ProcessoSeletivoId, relacao.StatusRelacao); }
+            catch (Exception) { }
+        }
+
         return novasRelacoes.Select(CandidatoProcessoSeletivoToDTO.LerDTO).ToList();
     }
 
@@ -201,6 +288,9 @@ public class CandidatoProcessoSeletivoService
 
         // Recarrega via BuscarPorId (que possui .Include) para garantir nomeProcesso e nomeCandidato no DTO
         CandidatoProcessoSeletivo completo = await _rep.BuscarPorId(candidatoId, processoSeletivoId) ?? atualizado;
+
+        try { await _notifications.StatusAtualizado(candidatoId, processoSeletivoId, dto.statusRelacao); }
+        catch (Exception) { }
 
         return CandidatoProcessoSeletivoToDTO.LerDTO(completo);
     }

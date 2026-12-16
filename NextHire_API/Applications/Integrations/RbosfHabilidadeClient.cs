@@ -22,7 +22,7 @@ namespace NextHire_API.Applications.Integrations
         }
 
         public Task<List<RbosfHabilidadeDto>> BuscarPorCodigoAsync(string codigo, CancellationToken cancellationToken = default)
-            => BuscarAsync($"habilidade/codigo/{Uri.EscapeDataString(codigo)}", cancellationToken);
+            => BuscarListaAsync<RbosfHabilidadeDto>($"habilidade/codigo/{Uri.EscapeDataString(codigo)}", cancellationToken);
 
         public Task<List<RbosfHabilidadeDto>> BuscarPorTermoAsync(string termo, string? classificacao = null, CancellationToken cancellationToken = default)
         {
@@ -31,15 +31,27 @@ namespace NextHire_API.Applications.Integrations
             if (!string.IsNullOrWhiteSpace(classificacao))
                 caminho += $"?classificacao={Uri.EscapeDataString(classificacao)}";
 
-            return BuscarAsync(caminho, cancellationToken);
+            return BuscarListaAsync<RbosfHabilidadeDto>(caminho, cancellationToken);
         }
 
-        private async Task<List<RbosfHabilidadeDto>> BuscarAsync(string caminho, CancellationToken cancellationToken)
+        public Task<List<RbosfOcupacaoDto>> BuscarOcupacoesPorTermoAsync(string termo, CancellationToken cancellationToken = default)
+            => BuscarListaAsync<RbosfOcupacaoDto>($"ocupacao/termo/{Uri.EscapeDataString(termo)}", cancellationToken);
+
+        public Task<List<RbosfHabilidadeDto>> BuscarHabilidadesPorOcupacaoAsync(int ocupacaoId, CancellationToken cancellationToken = default)
+            => BuscarListaAsync<RbosfHabilidadeDto>($"ocupacao/ocupacaoId/{ocupacaoId}/habilidades", cancellationToken);
+
+        public Task<List<RbosfNivelHabilidadeDto>> BuscarNiveisPorHabilidadeIdAsync(int habilidadeId, CancellationToken cancellationToken = default)
+            => BuscarListaAsync<RbosfNivelHabilidadeDto>($"habilidade/{habilidadeId}/niveis", cancellationToken);
+
+        public Task<List<RbosfNivelGlobalDto>> BuscarNiveisGlobaisAsync(CancellationToken cancellationToken = default)
+            => BuscarListaAsync<RbosfNivelGlobalDto>("habilidade/niveis", cancellationToken);
+
+        private async Task<List<T>> BuscarListaAsync<T>(string caminho, CancellationToken cancellationToken)
         {
             using HttpResponseMessage resposta = await _httpClient.GetAsync(caminho, cancellationToken);
 
             if (resposta.StatusCode == HttpStatusCode.NotFound)
-                return new List<RbosfHabilidadeDto>();
+                return new List<T>();
 
             if (!resposta.IsSuccessStatusCode)
             {
@@ -51,10 +63,10 @@ namespace NextHire_API.Applications.Integrations
                 throw new DomainException($"A API RBOSF retornou {(int)resposta.StatusCode}: {corpo}");
             }
 
-            List<RbosfHabilidadeDto>? habilidades =
-                await resposta.Content.ReadFromJsonAsync<List<RbosfHabilidadeDto>>(JsonOptions, cancellationToken);
+            List<T>? itens =
+                await resposta.Content.ReadFromJsonAsync<List<T>>(JsonOptions, cancellationToken);
 
-            return habilidades ?? new List<RbosfHabilidadeDto>();
+            return itens ?? new List<T>();
         }
     }
 }

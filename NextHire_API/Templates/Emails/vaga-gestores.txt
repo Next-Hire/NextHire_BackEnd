@@ -1,0 +1,13 @@
+Detalhes da vaga
+
+Olá, {{nome}}!
+A vaga {{vaga}} ({{empresa}}) está disponível para acompanhamento no NextHire.
+
+Cargo: {{cargo}}
+Setor: {{setor}}
+
+Visualize a vaga no app: {{link}}
+
+Em anexo, você encontra o PDF com todos os detalhes da vaga.
+
+NextHire

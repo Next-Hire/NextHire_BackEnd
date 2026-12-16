@@ -47,29 +47,33 @@ public class AvaliacaoAgenteService
             throw new DomainException("Informe um ID de candidato válido.");
 
         var vaga = await _questaoRepository.BuscarVagaParaAgente(vagaId);
-
+        
         var candidaturas = await _curriculoVagaRepository.ListarCandidatosPorVagaId(vagaId);
         var candidatura = candidaturas.FirstOrDefault(c => c.Curriculo.CandidatoId == candidatoId)
             ?? throw new DomainException("O candidato informado não possui candidatura para esta vaga.");
+        
+        var existente = await _repository.BuscarPorCandidatoEVaga(candidatoId, vagaId);
+        if (existente != null)
+            return ParaDto(existente);
 
         var respostas = await ObterRespostas(candidatoId, vagaId);
 
-        var payload = new
+        var payload = new AvaliacaoCandidaturaPayloadDto
         {
-            vaga = new
+            Vaga = new AvaliacaoVagaPayloadDto
             {
-                title = vaga.Titulo,
-                language = DeserializarIdiomas(vaga.IdiomasDesejados).FirstOrDefault() ?? "pt-BR",
-                experience_level = DerivarNivelExperiencia(vaga.TempoExperienciaDesejado),
-                technical_skills = vaga.Habilidade?.Select(h => h.Nome).ToList() ?? new List<string>()
+                Title = vaga.Titulo,
+                Language = DeserializarIdiomas(vaga.IdiomasDesejados).FirstOrDefault() ?? "pt-BR",
+                ExperienceLevel = DerivarNivelExperiencia(vaga.TempoExperienciaDesejado),
+                TechnicalSkills = vaga.HabilidadeVaga?.Select(v => v.Habilidade.Nome).ToList() ?? new List<string>()
             },
-            candidato = new
+            Candidato = new AvaliacaoCandidatoPayloadDto
             {
-                nome = candidatura.Curriculo.Candidato.Nome,
-                email = candidatura.Curriculo.Candidato.Email
+                Nome = candidatura.Curriculo.Candidato.Nome,
+                Email = candidatura.Curriculo.Candidato.Email
             },
-            respostas = respostas.Select(MontarRespostaPayload).ToList(),
-            curriculo = NormalizarCurriculo(candidatura.Curriculo.CurriculoConvertido)
+            Respostas = respostas.Select(MontarRespostaPayload).ToList(),
+            Curriculo = NormalizarCurriculo(candidatura.Curriculo.CurriculoConvertido)
         };
 
         var avaliacao = await _agente.AvaliarCandidatura(payload);
@@ -84,7 +88,7 @@ public class AvaliacaoAgenteService
         {
             VagaId = vagaId,
             CandidatoId = candidatoId,
-            NotaGeral = avaliacao.nota_geral,
+            NotaGeral = Math.Clamp(avaliacao.nota_geral, 0, 100),
             ComentarioRespostas = avaliacao.comentario_respostas.Trim(),
             ComentarioCurriculo = avaliacao.comentario_curriculo.Trim()
         });
@@ -113,6 +117,52 @@ public class AvaliacaoAgenteService
 
         return await AvaliarCandidatura(vagaId, candidatura.Curriculo.CandidatoId);
     }
+    
+    
+  //
+  
+  /// <summary>
+  /// Avalia todos os candidatos inscritos na vaga que ainda não possuem
+  /// registro na tabela avaliacao_agente.
+  /// </summary>
+  public async Task<List<ListarAvaliacaoAgenteDto>> AvaliarPendentesPorVaga(int vagaId)
+  {
+      if (vagaId <= 0)
+          throw new DomainException("Informe um ID de vaga válido.");
+
+      var candidaturas = await _curriculoVagaRepository.ListarCandidatosPorVagaId(vagaId);
+      if (candidaturas == null || candidaturas.Count == 0)
+          return new List<ListarAvaliacaoAgenteDto>();
+
+      var avaliacoesExistentes = await _repository.ListarPorVaga(vagaId) ?? new List<AvaliacaoAgente>();
+      var candidatosJaAvaliados = avaliacoesExistentes
+          .Select(a => a.CandidatoId)
+          .ToHashSet();
+
+      var pendentesIds = candidaturas
+          .Where(c => c.Curriculo != null && !candidatosJaAvaliados.Contains(c.Curriculo.CandidatoId))
+          .Select(c => c.Curriculo.CandidatoId)
+          .Distinct()
+          .ToList();
+
+      var novasAvaliacoes = new List<ListarAvaliacaoAgenteDto>();
+
+      foreach (var candidatoId in pendentesIds)
+      {
+          try
+          {
+              var avaliacaoDto = await AvaliarCandidatura(vagaId, candidatoId);
+              novasAvaliacoes.Add(avaliacaoDto);
+          }
+          catch (Exception ex)
+          {
+              // Registra a falha de um candidato sem interromper a avaliação dos demais
+              Console.WriteLine($"[AvaliacaoAgente] Falha ao avaliar candidato {candidatoId} na vaga {vagaId}: {ex.Message}");
+          }
+      }
+
+      return novasAvaliacoes;
+  }
 
     public async Task<ListarAvaliacaoAgenteDto> Buscar(int vagaId, int candidatoId)
     {
@@ -159,20 +209,20 @@ public class AvaliacaoAgenteService
         }
     }
 
-    private static Dictionary<string, object?> MontarRespostaPayload(VerificarQuestaoDto resposta)
+    private static AvaliacaoRespostaPayloadDto MontarRespostaPayload(VerificarQuestaoDto resposta)
     {
         var tipo = Enum.TryParse<TipoQuestaoEnum>(resposta.tipoQuestao, out var tipoEnum)
             ? NextAgentService.ConverterTipoQuestaoParaString(tipoEnum)
             : resposta.tipoQuestao;
 
-        return new Dictionary<string, object?>
+        return new AvaliacaoRespostaPayloadDto
         {
-            ["questao_id"] = resposta.questaoId,
-            ["tipo_questao"] = tipo,
-            ["status"] = resposta.acertou.HasValue
+            QuestaoId = resposta.questaoId,
+            TipoQuestao = tipo,
+            Status = resposta.acertou.HasValue
                 ? (resposta.acertou.Value ? "acertou" : "errou")
                 : null,
-            ["resposta"] = resposta.acertou.HasValue
+            Resposta = resposta.acertou.HasValue
                 ? null
                 : string.Join(" ", resposta.respostasCandidato)
         };

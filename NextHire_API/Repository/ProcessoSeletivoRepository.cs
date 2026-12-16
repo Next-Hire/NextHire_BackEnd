@@ -19,6 +19,34 @@ namespace NextHire_API.Repository
                     .ThenInclude(p => p.SetorOcupacao)
                     .ThenInclude(p => p.AreaOcupacao)
                     .ToListAsync();
+            
+            
+            public async Task<ProcessoSeletivo> BuscarProcessoSeletivoPorIdV2Gmeet(int processoId)
+                => await _context.ProcessoSeletivo
+                       .AsSplitQuery()
+                       .Include(p => p.Vaga)
+                       .ThenInclude(v => v.AnalistaRhNavigation)
+                       .Include(p => p.Vaga)
+                       .ThenInclude(v => v.Gestor)
+                       .Include(p => p.Vaga)
+                       .ThenInclude(v => v.Empresa)
+                       .ThenInclude(e => e.Funcionario)
+                       .Include(p => p.Vaga)
+                       .ThenInclude(v => v.Empresa)
+                       .ThenInclude(e => e.SetorOcupacao)
+                       .ThenInclude(s => s.AreaOcupacao)
+                       .FirstOrDefaultAsync(p => p.ProcessoSeletivoId == processoId)
+                   ?? throw new Exception("Processo seletivo não encontrado");
+
+            public async Task<List<ProcessoSeletivo>> ListarProcessosSeletivosTOTAL()
+                => await _context.ProcessoSeletivo
+                    .Include(p => p.Vaga)
+                        .ThenInclude(v => v.CurriculoVaga)
+                    .Include(p => p.Vaga)
+                        .ThenInclude(v => v.Empresa)
+                        .ThenInclude(e => e.SetorOcupacao)
+                        .ThenInclude(s => s.Gestor)
+                    .ToListAsync();
 
             public async Task<List<ProcessoSeletivo>> ListarProcessosSeletivosPorEmpresaId(int empresaId)
                 => await _context.ProcessoSeletivo
@@ -82,6 +110,11 @@ namespace NextHire_API.Repository
                 await _context.SaveChangesAsync();
                 return true;
             }
+            
+            public async Task<ProcessoSeletivo?> BuscarPorVagaId(int vagaId)
+                => await _context.ProcessoSeletivo
+                    .Include(p => p.Vaga)
+                    .FirstOrDefaultAsync(p => p.VagaId == vagaId);
 
         public async Task<List<ProcessoSeletivo>> ListarProcessosSeletivosPorStatus(bool status)
         {

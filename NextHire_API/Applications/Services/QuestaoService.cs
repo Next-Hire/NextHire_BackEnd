@@ -139,10 +139,10 @@ public class QuestaoService
 
         var questoes = await _repository.ListarPorVaga(vagaId);
 
-        if (questoes == null || questoes.Count == 0)
-            throw new DomainException("Nenhuma questão encontrada para a vaga informada.");
-
-        return questoes.Select(QuestaoToDTO.QuestaoParaListarDto).ToList();
+        //? vaga sem questões é um estado válido (ex.: agente ainda gerando)
+        return (questoes ?? new List<Questao>())
+            .Select(QuestaoToDTO.QuestaoParaListarDto)
+            .ToList();
     }
 
     public async Task<ListarQuestaoDto> BuscarPorId(int questaoId)
@@ -472,11 +472,12 @@ public class QuestaoService
         return new
         {
             title = vaga.Titulo,
+            cargo = vaga.Cargo,
             description = vaga.Descricao,
             area = vaga.Setor?.AreaOcupacao?.Nome,
             experience_level = DerivarNivelExperiencia(vaga.TempoExperienciaDesejado),
             occupation = vaga.Setor?.Nome,
-            technical_skills = vaga.Habilidade?.Select(h => h.Nome).ToList() ?? new List<string>(),
+            technical_skills = vaga.HabilidadeVaga?.Select(h => h.Habilidade.Nome).ToList() ?? new List<string>(),
             language = idiomas.FirstOrDefault() ?? "pt-BR"
         };
     }

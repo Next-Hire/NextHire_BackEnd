@@ -14,6 +14,27 @@ namespace NextHire_API.Repository
         {
             _context = context;
         }
+        public async Task<List<CurriculoVaga>> ListarTodasAsCandidaturasPorEmpresaId(int empresaId)
+        {
+            var candidaturas = await _context.CurriculoVaga
+                .Include(c => c.Curriculo)
+                    .ThenInclude(c => c.Candidato)
+                .Include(c => c.Vaga)
+                .Where(c => c.Vaga.Empresa.EmpresaId == empresaId)
+                .ToListAsync();
+
+            if (candidaturas == null || candidaturas.Count <= 0)
+                throw new DomainException("Nenhuma candidatura encontrada");
+
+            return candidaturas;
+        }
+
+
+        public async Task<bool> curriculoExiste(int curriculoId)
+            =>
+                await _context.CurriculoCandidato.AnyAsync(varAux => varAux.CurriculoCandidatoId == curriculoId);
+        
+
         public async Task<List<CurriculoVaga>> ListarCandidatosPorVagaId(int vagaId)
         {
             var candidaturas = await _context.CurriculoVaga
@@ -28,17 +49,38 @@ namespace NextHire_API.Repository
 
             return candidaturas;
         }
+
+        // public async Task<List<Vaga>> ListarVagasPorCandidatoId(int candidatoId)
+        // {
+        //     var vagas = await _context.Vaga
+        //         .Include(v => v.AnalistaRhNavigation)
+        //         .Include(v => v.Empresa)
+        //         .Where(v => v.CurriculoVaga.Any(c => c.Curriculo.CandidatoId == candidatoId))
+        //         .ToListAsync();
+        //
+        //     return vagas;
+        // }
+        
+        // No CurriculoVagaRepository
+        public async Task<bool> CandidaturaExiste(int curriculoId, int vagaId)
+        {
+            return await _context.CurriculoVaga
+                .AnyAsync(cv => cv.CurriculoId == curriculoId && cv.VagaId == vagaId);
+        }
+        
         public async Task<List<Vaga>> ListarVagasPorCandidatoId(int candidatoId)
         {
-            var vagas = await _context.Vaga
+            return await _context.Vaga
                 .Include(v => v.AnalistaRhNavigation)
                 .Include(v => v.Empresa)
-                .Where(v => v.CurriculoVaga.Any(c => c.Curriculo.CandidatoId == candidatoId))
+                .Include(v => v.Setor)
+                .ThenInclude(s => s.AreaOcupacao)
+                .Include(v => v.CurriculoVaga)
+                .Include(v => v.HabilidadeVaga)
+                .ThenInclude(hv => hv.Habilidade)
+                .Where(v => v.CurriculoVaga.Any(cv => cv.Curriculo.CandidatoId == candidatoId))
                 .ToListAsync();
-
-            return vagas;
         }
-
         public async Task CadastrarCurriculoVaga(int curriculoId, int vagaId)
         {
             var candidatura = new CurriculoVaga

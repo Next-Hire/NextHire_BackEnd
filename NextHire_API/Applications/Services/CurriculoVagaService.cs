@@ -141,15 +141,21 @@ namespace NextHire_API.Applications.Services
         var vaga = await _vagaRepository.BuscarPorId(vagaId)
             ?? throw new DomainException("Vaga não encontrada.");
 
-        // 1. Verifica se já existe em curriculo_vaga antes de tentar inserir de novo
-        var inscritosVaga = await _repository.ListarCandidatosPorVagaId(vagaId);
-        bool jaEmCurriculoVaga = inscritosVaga.Any(c => c.CurriculoId == curriculoId);
+        bool jaEmCurriculoVaga = false;
+        try
+        {
+            var inscritosVaga = await _repository.ListarCandidatosPorVagaId(vagaId);
+            jaEmCurriculoVaga = inscritosVaga.Any(c => c.CurriculoId == curriculoId);
+        }
+        catch (DomainException)
+        {
+            jaEmCurriculoVaga = false;
+        }
 
         if (!jaEmCurriculoVaga)
         {
             await _repository.CadastrarCurriculoVaga(curriculoId, vagaId);
         }
-
         // 2. Busca ou cria o Processo Seletivo da vaga
         var processo = await _processoSeletivoRepository.BuscarPorVagaId(vagaId);
 

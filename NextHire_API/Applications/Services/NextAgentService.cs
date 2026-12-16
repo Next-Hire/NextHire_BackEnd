@@ -1,3 +1,4 @@
+using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
@@ -10,32 +11,31 @@ using NextHire_API.Exceptions;
 namespace NextHire_API.Applications.Services;
 
 /// <summary>
-/// Cliente do Next Agent: consome diretamente o LM Studio (API compatível OpenAI)
-/// para gerar questões da vaga e avaliar candidaturas, com fallback opcional para Groq.
+/// Cliente do Next Agent: consome o Azure AI Foundry (Responses API)
+/// para gerar questões da vaga e avaliar candidaturas em pt-BR, com fallback opcional para Groq.
 /// </summary>
 public class NextAgentService
 {
     private readonly HttpClient _http;
+    private readonly string _endpoint;
+    private readonly string _apiKey;
+    private readonly string _model;
     private readonly IConfiguration? _config;
 
-    private static readonly SemaphoreSlim _lmStudioLock = new(1, 1);
-    // private const string Modelo = "qwen2.5-7b-instruct";
-    private const string Modelo = "phi-4-mini-instruct";
-
-    private const string ModeloMicrosoft = "phi-4-mini-instruct";
-    private const string ModeloGroqFallback = "qwen/qwen3.8-27b";
+    private const string ModeloPadrao = "gpt-4.1-mini";
+    private const string ModeloGroqFallback = "openai/gpt-oss-120b";
     private const string UrlGroqCompletions = "https://api.groq.com/openai/v1/chat/completions";
     private const int MaxTentativas = 3;
 
     /// <summary>Pasta (relativa à saída do build) com os arquivos de config do agente.</summary>
     private const string PastaConfig = "Config/NextAgent";
 
+    private const string DificuldadesValidas = "facil|media|dificil";
+
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
         PropertyNameCaseInsensitive = true
     };
-
-    private const string DificuldadesValidas = "facil|media|dificil";
 
     // ======================================================================
     // System prompts versionados do pacote de integração do Next Agent
@@ -75,7 +75,7 @@ public class NextAgentService
         - dissertativa: "alternativas": [].
         - Never use "Verdadeiro"/"Falso" as alternatives.
         - Base on title, cargo/occupation, technical_skills and responsibilities.
-        - All text in the language of the job. No extra fields.
+        - All generated text MUST be written in Brazilian Portuguese (pt-BR), regardless of the language of technical terms or skills. No extra fields.
         """;
 
     private const string PromptGerarMaisQuestoes =
@@ -109,7 +109,7 @@ public class NextAgentService
         - Never use "Verdadeiro"/"Falso" as alternatives.
         - Base on title, cargo/occupation, technical_skills and responsibilities.
         - Do NOT repeat scenario, text or competency of questoes_existentes.
-        - All text in the language of the job. No extra fields.
+        - All generated text MUST be written in Brazilian Portuguese (pt-BR), regardless of the language of technical terms or skills. No extra fields.
         """;
 
     private const string PromptAvaliacaoUsuario =
@@ -121,7 +121,7 @@ public class NextAgentService
         OUTPUT RULES (absolute):
         - Reply with ONE JSON object and nothing else: {"nota_geral":0,"comentario_respostas":"...","comentario_curriculo":"..."}
         - The first character of your reply must be "{" and the last "}". No prose, no markdown, no code fences.
-        - All text in the language of the job ("language" field).
+        - All generated text MUST be written in Brazilian Portuguese (pt-BR).
         - nota_geral: integer 0-100, weighting: objective-question status (from the backend) + quality of the dissertative answers + coherence with the resume.
         - comentario_respostas: direct human tone, citing real evidence (e.g., "na dissertativa 4 ele descreveu..."), distinguishing missing evidence from negative evidence, flagging inconsistencies.
         - comentario_curriculo: job x resume comparison (matches, gaps, points to verify in interview). Use only received data - never invent experiences, technologies or facts.
@@ -135,122 +135,58 @@ public class NextAgentService
     {
         _http = http;
         _config = config;
+
+        _endpoint = ObterConfig("NEXTAGENT_ENDPOINT")
+                    ?? ObterConfig("PHI_ENDPOINT")
+                    ?? throw new DomainException("NEXTAGENT_ENDPOINT ou PHI_ENDPOINT não configurado.");
+
+        _apiKey = ObterConfig("NEXTAGENT_API_KEY")
+                  ?? ObterConfig("PHI_API_KEY")
+                  ?? throw new DomainException("NEXTAGENT_API_KEY ou PHI_API_KEY não configurado.");
+
+        _model = ObterConfig("NEXTAGENT_MODEL")
+                 ?? ObterConfig("PHI_MODEL")
+                 ?? ModeloPadrao;
     }
 
+    private string? ObterConfig(string chave)
+    {
+        var valor = Environment.GetEnvironmentVariable(chave) ?? _config?[chave];
+        return string.IsNullOrWhiteSpace(valor) ? null : valor.Trim();
+    }
+
+    // ======================================================================
+    // Operações públicas do agente
+    // ======================================================================
+
     /// <summary>
-    /// Operação generate_question: 10 questões geradas por tipo (6 única, 2 múltipla, 2 dissertativa).
+    /// Operação generate_question: 10 questões geradas em uma única chamada em pt-BR
+    /// (6 única escolha, 2 múltipla escolha, 2 dissertativa).
     /// </summary>
     public async Task<List<QuestaoAgenteDto>> GerarQuestoes(object payloadVaga)
     {
-        var todas = new List<QuestaoAgenteDto>();
-
-        var unicasParte1 = await GerarLotePorTipo(
-            "unica_escolha", 3,
-            "Q1 comportamental, Q2 tecnica, Q3 situacional",
-            payloadVaga, todas);
-        todas.AddRange(unicasParte1);
-
-        var unicasParte2 = await GerarLotePorTipo(
-            "unica_escolha", 3,
-            "Q1 comportamental, Q2 tecnica, Q3 situacional",
-            payloadVaga, todas);
-        todas.AddRange(unicasParte2);
-
-        var multiplas = await GerarLotePorTipo(
-            "multipla_escolha", 2,
-            "Q1 tecnica, Q2 situacional",
-            payloadVaga, todas);
-        todas.AddRange(multiplas);
-
-        var dissertativas = await GerarLotePorTipo(
-            "dissertativa", 2,
-            "Q1 comportamental, Q2 tecnica",
-            payloadVaga, todas);
-        todas.AddRange(dissertativas);
-
-        return todas;
-    }
-
-    private async Task<List<QuestaoAgenteDto>> GerarLotePorTipo(
-        string tipoEsperado,
-        int quantidade,
-        string planoClassificacoes,
-        object payloadVaga,
-        List<QuestaoAgenteDto> jaGeradas)
-    {
-        var regraTipo = tipoEsperado switch
-        {
-            "unica_escolha" =>
-                "- Each question MUST have exactly 5 alternatives and exactly 1 correct alternative.\n" +
-                "- Ask for a verifiable fact/concept. NEVER ask opinion or 'which tool do you use/prefer' questions where multiple options are valid.\n",
-            "multipla_escolha" =>
-                "- Each question MUST have exactly 5 alternatives and 2 to 4 correct alternatives (select all that apply).\n" +
-                "- Wrong alternatives must be clearly incorrect.\n",
-            _ =>
-                "- Each question MUST be open-ended (dissertativa) with \"alternativas\": [].\n"
-        };
-
-        var systemPrompt =
-            "You are the question-generation engine of Next Hire.\n" +
-            $"Generate EXACTLY {quantidade} NEW questions, ALL with tipo_questao = \"{tipoEsperado}\".\n" +
-            $"Classification plan (classificacao_questao): {planoClassificacoes}.\n" +
-            "- NEVER generate verdadeiro_falso / verdadeiro ou falso.\n" +
-            "- Every question object MUST include texto_questao with the complete statement.\n" +
-            "- unica_escolha/multipla_escolha: direct question ending with ?.\n" +
-            regraTipo +
-            "- Base on title, cargo/occupation, technical_skills and responsibilities.\n" +
-            "- Do NOT repeat scenario, text or competency of questoes_existentes.\n" +
-            "- All text in the language of the job. No extra fields.\n" +
-            "- Reply with ONLY the JSON object.";
-
-        var existentes = jaGeradas
-            .Select(q => (object)new
-            {
-                texto_questao = q.texto_questao,
-                classificacao_questao = q.classificacao_questao,
-                tipo_questao = q.tipo_questao
-            })
-            .ToList();
-
         var payload = JsonSerializer.Serialize(new
         {
-            operacao = "generate_more_question",
-            quantidade,
-            vaga = payloadVaga,
-            questoes_existentes = existentes
+            operacao = "generate_question",
+            idioma = "pt-BR",
+            quantidade = 10,
+            vaga = payloadVaga
         });
 
-        return await ChamarComValidacaoAsync(
-            systemPrompt,
+        return await ChamarAgenteAsync(
+            CarregarPromptConfig("system-prompt-generate-questions.md", PromptGerarQuestao),
             payload,
-            CriarResponseFormatQuestoes(quantidade),
-            conteudo =>
-            {
-                var questoes = ExtrairQuestoes(conteudo);
-                ValidarQuestoes(questoes, quantidade);
-
-                if (questoes.Any(q => ConverterTipoQuestao(q.tipo_questao) != ConverterTipoQuestao(tipoEsperado)))
-                    throw new Exception($"Todas as questões devem ser do tipo {tipoEsperado}.");
-
-                var textosAnteriores = jaGeradas
-                    .Select(q => q.texto_questao.Trim())
-                    .ToHashSet(StringComparer.OrdinalIgnoreCase);
-
-                if (questoes.Any(q => textosAnteriores.Contains(q.texto_questao.Trim())))
-                    throw new Exception("Questão repetida em relação aos lotes anteriores; gere questões diferentes.");
-
-                return questoes;
-            },
-            descricaoRetorno: "questões válidas",
-            maxTokens: 2500);
+            quantidadeEsperada: 10,
+            maxTokens: 4500);
     }
 
-    /// <summary>Operação generate_more_question: 5 questões novas sem repetir as existentes.</summary>
+    /// <summary>Operação generate_more_question: 5 questões novas em pt-BR sem repetir as existentes.</summary>
     public async Task<List<QuestaoAgenteDto>> GerarMaisQuestoes(object payloadVaga, List<object> questoesExistentes)
     {
         var payload = JsonSerializer.Serialize(new
         {
             operacao = "generate_more_question",
+            idioma = "pt-BR",
             quantidade = 5,
             vaga = payloadVaga,
             questoes_existentes = questoesExistentes
@@ -265,13 +201,14 @@ public class NextAgentService
 
     /// <summary>
     /// Operação evaluation_user: avalia a candidatura de um candidato a uma vaga
-    /// (respostas + currículo) e retorna nota geral e comentários do agente.
+    /// (respostas + currículo) e retorna nota geral e comentários em pt-BR.
     /// </summary>
     public async Task<AvaliacaoAgenteDto> AvaliarCandidatura(object payloadCandidatura)
     {
         var payload = JsonSerializer.Serialize(new
         {
             operacao = "evaluation_user",
+            idioma = "pt-BR",
             candidatura = payloadCandidatura
         });
 
@@ -286,12 +223,12 @@ public class NextAgentService
                 return avaliacao;
             },
             descricaoRetorno: "avaliação válida",
-            maxTokens: 700,
+            maxTokens: 1500,
             timeoutLocal: TimeSpan.FromSeconds(45));
     }
 
     // ======================================================================
-    // Chamada HTTP + validação obrigatória com retry e fallback Groq
+    // Carregamento de prompts e wrapper de questões
     // ======================================================================
 
     private static string CarregarPromptConfig(string nomeArquivo, string fallback)
@@ -337,69 +274,70 @@ public class NextAgentService
             descricaoRetorno: "questões válidas",
             maxTokens: maxTokens);
 
+    // ======================================================================
+    // Schemas JSON (Structured Outputs - Responses API)
+    // ======================================================================
+
     private static object CriarResponseFormatQuestoes(int quantidadeEsperada)
         => new
         {
             type = "json_schema",
-            json_schema = new
+            name = "questoes_vaga",
+            strict = true,
+            schema = new Dictionary<string, object>
             {
-                name = "questoes_vaga",
-                strict = true,
-                schema = new Dictionary<string, object>
+                ["type"] = "object",
+                ["properties"] = new Dictionary<string, object>
                 {
-                    ["type"] = "object",
-                    ["properties"] = new Dictionary<string, object>
+                    ["questoes"] = new Dictionary<string, object>
                     {
-                        ["questoes"] = new Dictionary<string, object>
+                        ["type"] = "array",
+                        ["minItems"] = quantidadeEsperada,
+                        ["maxItems"] = quantidadeEsperada,
+                        ["items"] = new Dictionary<string, object>
                         {
-                            ["type"] = "array",
-                            ["minItems"] = quantidadeEsperada,
-                            ["maxItems"] = quantidadeEsperada,
-                            ["items"] = new Dictionary<string, object>
+                            ["type"] = "object",
+                            ["additionalProperties"] = false,
+                            ["properties"] = new Dictionary<string, object>
                             {
-                                ["type"] = "object",
-                                ["additionalProperties"] = false,
-                                ["properties"] = new Dictionary<string, object>
+                                ["texto_questao"] = new Dictionary<string, object> { ["type"] = "string" },
+                                ["classificacao_questao"] = new Dictionary<string, object>
                                 {
-                                    ["texto_questao"] = new Dictionary<string, object> { ["type"] = "string" },
-                                    ["classificacao_questao"] = new Dictionary<string, object>
-                                    {
-                                        ["type"] = "string",
-                                        ["enum"] = new[] { "comportamental", "tecnica", "situacional" }
-                                    },
-                                    ["tipo_questao"] = new Dictionary<string, object>
-                                    {
-                                        ["type"] = "string",
-                                        ["enum"] = new[] { "unica_escolha", "multipla_escolha", "dissertativa" }
-                                    },
-                                    ["dificuldade"] = new Dictionary<string, object>
-                                    {
-                                        ["type"] = "string",
-                                        ["enum"] = new[] { "facil", "media", "dificil" }
-                                    },
-                                    ["alternativas"] = new Dictionary<string, object>
-                                    {
-                                        ["type"] = "array",
-                                        ["items"] = new Dictionary<string, object>
-                                        {
-                                            ["type"] = "object",
-                                            ["additionalProperties"] = false,
-                                            ["properties"] = new Dictionary<string, object>
-                                            {
-                                                ["texto_alternativa"] = new Dictionary<string, object> { ["type"] = "string" },
-                                                ["alternativa_correta"] = new Dictionary<string, object> { ["type"] = "boolean" }
-                                            },
-                                            ["required"] = new[] { "texto_alternativa", "alternativa_correta" }
-                                        }
-                                    }
+                                    ["type"] = "string",
+                                    ["enum"] = new[] { "comportamental", "tecnica", "situacional" }
                                 },
-                                ["required"] = new[] { "texto_questao", "classificacao_questao", "tipo_questao", "dificuldade", "alternativas" }
-                            }
+                                ["tipo_questao"] = new Dictionary<string, object>
+                                {
+                                    ["type"] = "string",
+                                    ["enum"] = new[] { "unica_escolha", "multipla_escolha", "dissertativa" }
+                                },
+                                ["dificuldade"] = new Dictionary<string, object>
+                                {
+                                    ["type"] = "string",
+                                    ["enum"] = new[] { "facil", "media", "dificil" }
+                                },
+                                ["alternativas"] = new Dictionary<string, object>
+                                {
+                                    ["type"] = "array",
+                                    ["items"] = new Dictionary<string, object>
+                                    {
+                                        ["type"] = "object",
+                                        ["additionalProperties"] = false,
+                                        ["properties"] = new Dictionary<string, object>
+                                        {
+                                            ["texto_alternativa"] = new Dictionary<string, object> { ["type"] = "string" },
+                                            ["alternativa_correta"] = new Dictionary<string, object> { ["type"] = "boolean" }
+                                        },
+                                        ["required"] = new[] { "texto_alternativa", "alternativa_correta" }
+                                    }
+                                }
+                            },
+                            ["required"] = new[] { "texto_questao", "classificacao_questao", "tipo_questao", "dificuldade", "alternativas" }
                         }
-                    },
-                    ["required"] = new[] { "questoes" },
-                    ["additionalProperties"] = false
-                }
+                    }
+                },
+                ["required"] = new[] { "questoes" },
+                ["additionalProperties"] = false
             }
         };
 
@@ -407,33 +345,25 @@ public class NextAgentService
         => new
         {
             type = "json_schema",
-            json_schema = new
+            name = "avaliacao_candidatura",
+            strict = true,
+            schema = new Dictionary<string, object>
             {
-                name = "avaliacao_candidatura",
-                strict = true,
-                schema = new Dictionary<string, object>
+                ["type"] = "object",
+                ["additionalProperties"] = false,
+                ["properties"] = new Dictionary<string, object>
                 {
-                    ["type"] = "object",
-                    ["additionalProperties"] = false,
-                    ["properties"] = new Dictionary<string, object>
-                    {
-                        ["nota_geral"] = new Dictionary<string, object>
-                        {
-                            ["type"] = "integer"
-                        },
-                        ["comentario_respostas"] = new Dictionary<string, object>
-                        {
-                            ["type"] = "string"
-                        },
-                        ["comentario_curriculo"] = new Dictionary<string, object>
-                        {
-                            ["type"] = "string"
-                        }
-                    },
-                    ["required"] = new[] { "nota_geral", "comentario_respostas", "comentario_curriculo" }
-                }
+                    ["nota_geral"] = new Dictionary<string, object> { ["type"] = "integer" },
+                    ["comentario_respostas"] = new Dictionary<string, object> { ["type"] = "string" },
+                    ["comentario_curriculo"] = new Dictionary<string, object> { ["type"] = "string" }
+                },
+                ["required"] = new[] { "nota_geral", "comentario_respostas", "comentario_curriculo" }
             }
         };
+
+    // ======================================================================
+    // Chamada HTTP ao Azure AI Foundry + retry e fallback Groq
+    // ======================================================================
 
     private async Task<T> ChamarComValidacaoAsync<T>(
         string systemPrompt,
@@ -447,94 +377,105 @@ public class NextAgentService
         Exception? ultimoErro = null;
         string? conteudoAnterior = null;
 
-        await _lmStudioLock.WaitAsync(CancellationToken.None);
-        try
+        var systemPromptComIdioma =
+            systemPrompt +
+            "\n\nIMPORTANT LANGUAGE RULE: Write ALL questions, alternatives, and comments strictly in Brazilian Portuguese (pt-BR).";
+
+        for (int tentativa = 1; tentativa <= MaxTentativas; tentativa++)
         {
-            for (int tentativa = 1; tentativa <= MaxTentativas; tentativa++)
+            var mensagens = new List<object>
             {
-                var mensagens = new List<object>
-                {
-                    new { role = "system", content = systemPrompt },
-                    new { role = "user", content = userPayload }
-                };
+                new { role = "system", content = systemPromptComIdioma },
+                new { role = "user", content = userPayload }
+            };
 
-                if (tentativa > 1 && ultimoErro is not null)
-                {
-                    var erroDeDuplicata =
-                        ultimoErro.Message.Contains("duplicadas", StringComparison.OrdinalIgnoreCase) ||
-                        ultimoErro.Message.Contains("repetida", StringComparison.OrdinalIgnoreCase);
+            if (tentativa > 1 && ultimoErro is not null)
+            {
+                var erroDeDuplicata =
+                    ultimoErro.Message.Contains("duplicadas", StringComparison.OrdinalIgnoreCase) ||
+                    ultimoErro.Message.Contains("repetida", StringComparison.OrdinalIgnoreCase);
 
-                    if (!string.IsNullOrWhiteSpace(conteudoAnterior) && !erroDeDuplicata)
-                        mensagens.Add(new { role = "assistant", content = conteudoAnterior });
+                if (!string.IsNullOrWhiteSpace(conteudoAnterior) && !erroDeDuplicata)
+                    mensagens.Add(new { role = "assistant", content = conteudoAnterior });
 
-                    mensagens.Add(new
-                    {
-                        role = "user",
-                        content = $"A resposta anterior foi rejeitada na validação: {ultimoErro.Message} " +
-                                  "Corrija exatamente esse problema, siga o schema e as regras do system prompt " +
-                                  "e responda somente com o JSON."
-                    });
-                }
-
-                var temperatura = tentativa switch
+                mensagens.Add(new
                 {
-                    1 => 0.4,
-                    2 => 0.65,
-                    _ => 0.85
-                };
-
-                var corpo = new Dictionary<string, object?>
-                {
-                    ["model"] = Modelo,
-                    ["messages"] = mensagens,
-                    ["temperature"] = temperatura,
-                    ["max_tokens"] = maxTokens,
-                    ["frequency_penalty"] = 0.4,
-                    ["presence_penalty"] = 0.3,
-                    ["stream"] = false,
-                    ["response_format"] = responseFormat
-                };
-
-                try
-                {
-                    using var ctsLocal = new CancellationTokenSource(timeoutLocal ?? TimeSpan.FromMinutes(4));
-                    var resposta = await _http.PostAsJsonAsync("/v1/chat/completions", corpo, ctsLocal.Token);
-                    resposta.EnsureSuccessStatusCode();
-
-                    var completions = await resposta.Content.ReadFromJsonAsync<JsonElement>(JsonOptions, ctsLocal.Token);
-                    var conteudo = completions
-                        .GetProperty("choices")[0]
-                        .GetProperty("message")
-                        .GetProperty("content")
-                        .GetString();
-
-                    conteudoAnterior = conteudo;
-                    Console.WriteLine($"[NextAgent] Resposta bruta: {(conteudo?.Length > 4000 ? conteudo[..4000] : conteudo)}");
-                    return interpretar(conteudo);
-                }
-                catch (OperationCanceledException ex)
-                {
-                    ultimoErro = new TimeoutException("Tempo limite excedido aguardando resposta do LM Studio.", ex);
-                    Console.WriteLine($"[NextAgent] Timeout na tentativa {tentativa}/{MaxTentativas}. Interrompendo retries locais.");
-                    break;
-                }
-                catch (HttpRequestException ex)
-                {
-                    ultimoErro = ex;
-                    Console.WriteLine($"[NextAgent] Falha de conexão com o LM Studio: {ex.Message}. Interrompendo retries locais.");
-                    break;
-                }
-                catch (Exception ex)
-                {
-                    ultimoErro = ex;
-                    Console.WriteLine($"[NextAgent] Tentativa {tentativa}/{MaxTentativas} falhou: {ex.Message}");
-                    await Task.Delay(500 * tentativa, CancellationToken.None);
-                }
+                    role = "user",
+                    content = $"A resposta anterior foi rejeitada na validação: {ultimoErro.Message} " +
+                              "Corrija exatamente esse problema, siga o schema e as regras do system prompt, " +
+                              "escreva tudo em Português do Brasil (pt-BR) e responda somente com o JSON."
+                });
             }
-        }
-        finally
-        {
-            _lmStudioLock.Release();
+
+            var corpo = new Dictionary<string, object?>
+            {
+                ["model"] = _model,
+                ["input"] = mensagens,
+                ["max_output_tokens"] = Math.Max(maxTokens, 1500),
+                ["text"] = new { format = responseFormat }
+            };
+
+            // Modelos GPT-5 usam reasoning; modelos GPT-4.1 / GPT-4o usam temperature
+            if (_model.StartsWith("gpt-5", StringComparison.OrdinalIgnoreCase))
+            {
+                corpo["reasoning"] = new { effort = "minimal" };
+            }
+            else
+            {
+                corpo["temperature"] = tentativa switch
+                {
+                    1 => 0.3,
+                    2 => 0.5,
+                    _ => 0.7
+                };
+            }
+
+            try
+            {
+                using var ctsLocal = new CancellationTokenSource(timeoutLocal ?? TimeSpan.FromMinutes(2));
+                using var request = new HttpRequestMessage(HttpMethod.Post, _endpoint);
+                request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _apiKey);
+                request.Content = JsonContent.Create(corpo);
+
+                using var resposta = await _http.SendAsync(request, ctsLocal.Token);
+                var responseBody = await resposta.Content.ReadAsStringAsync(ctsLocal.Token);
+
+                if (resposta.StatusCode == HttpStatusCode.TooManyRequests)
+                {
+                    var espera = resposta.Headers.RetryAfter?.Delta ?? TimeSpan.FromSeconds(4 * tentativa);
+                    Console.WriteLine($"[NextAgent] Rate limit (429) no Azure AI Foundry ({_model}). Aguardando {espera.TotalSeconds:F0}s (tentativa {tentativa}/{MaxTentativas})...");
+                    ultimoErro = new Exception($"Rate limit (429) no Azure AI Foundry: {responseBody}");
+                    await Task.Delay(espera, CancellationToken.None);
+                    continue;
+                }
+
+                if (!resposta.IsSuccessStatusCode)
+                    throw new HttpRequestException($"Erro Azure AI Foundry ({(int)resposta.StatusCode}): {responseBody}");
+
+                var conteudo = ExtrairTextoResposta(responseBody);
+                conteudoAnterior = conteudo;
+
+                Console.WriteLine($"[NextAgent] Resposta bruta ({_model}): {(conteudo.Length > 4000 ? conteudo[..4000] : conteudo)}");
+                return interpretar(conteudo);
+            }
+            catch (OperationCanceledException ex)
+            {
+                ultimoErro = new TimeoutException("Tempo limite excedido aguardando resposta do Azure AI Foundry.", ex);
+                Console.WriteLine($"[NextAgent] Timeout na tentativa {tentativa}/{MaxTentativas}. Interrompendo retries.");
+                break;
+            }
+            catch (HttpRequestException ex)
+            {
+                ultimoErro = ex;
+                Console.WriteLine($"[NextAgent] Falha HTTP no Azure AI Foundry: {ex.Message}. Interrompendo retries.");
+                break;
+            }
+            catch (Exception ex)
+            {
+                ultimoErro = ex;
+                Console.WriteLine($"[NextAgent] Tentativa {tentativa}/{MaxTentativas} falhou: {ex.Message}");
+                await Task.Delay(500 * tentativa, CancellationToken.None);
+            }
         }
 
         // Fallback automático para o Groq caso exista API key configurada
@@ -544,12 +485,12 @@ public class NextAgentService
             try
             {
                 Console.WriteLine("[NextAgent] Acionando fallback via Groq...");
-                var conteudoGroq = await ChamarGroqFallbackAsync(groqKey, systemPrompt, userPayload, maxTokens);
+                var conteudoGroq = await ChamarGroqFallbackAsync(groqKey, systemPromptComIdioma, userPayload, maxTokens);
                 return interpretar(conteudoGroq);
             }
             catch (Exception ex)
             {
-                ultimoErro = ex;
+                ultimoErro = new Exception($"Azure: {ultimoErro?.Message} | Groq: {ex.Message}");
                 Console.WriteLine($"[NextAgent] Fallback Groq falhou: {ex.Message}");
             }
         }
@@ -557,9 +498,38 @@ public class NextAgentService
         throw new DomainException($"O agente não retornou {descricaoRetorno}: {ultimoErro?.Message}");
     }
 
+    private static string ExtrairTextoResposta(string responseBody)
+    {
+        using var doc = JsonDocument.Parse(responseBody);
+
+        if (doc.RootElement.TryGetProperty("output", out var outputArray) &&
+            outputArray.ValueKind == JsonValueKind.Array)
+        {
+            foreach (var item in outputArray.EnumerateArray())
+            {
+                if (item.TryGetProperty("type", out var typeProp) &&
+                    typeProp.GetString() == "message" &&
+                    item.TryGetProperty("content", out var contentArray) &&
+                    contentArray.ValueKind == JsonValueKind.Array)
+                {
+                    foreach (var contentItem in contentArray.EnumerateArray())
+                    {
+                        if (contentItem.TryGetProperty("type", out var contentType) &&
+                            contentType.GetString() == "output_text" &&
+                            contentItem.TryGetProperty("text", out var textProp))
+                        {
+                            return textProp.GetString() ?? string.Empty;
+                        }
+                    }
+                }
+            }
+        }
+
+        return string.Empty;
+    }
+
     private string? ObterGroqApiKey()
-        =>  
-           Environment.GetEnvironmentVariable("GROQ_API_KEY");
+        => ObterConfig("GROQ_API_KEY");
 
     private async Task<string?> ChamarGroqFallbackAsync(
         string apiKey,
@@ -567,6 +537,16 @@ public class NextAgentService
         string userPayload,
         int maxTokens)
     {
+        const string contratoJsonGroq =
+            """
+
+            STRICT JSON CONTRACT (use these exact property names):
+            - LANGUAGE: Write ALL texts (texto_questao, texto_alternativa, comentario_respostas, comentario_curriculo) strictly in Brazilian Portuguese (pt-BR). Keep enum values (comportamental, tecnica, situacional, unica_escolha, multipla_escolha, dissertativa, facil, media, dificil) exact.
+            - For questions: {"questoes":[{"texto_questao":"string","classificacao_questao":"comportamental|tecnica|situacional","tipo_questao":"unica_escolha|multipla_escolha|dissertativa","dificuldade":"facil|media|dificil","alternativas":[{"texto_alternativa":"string","alternativa_correta":false}]}]}
+            - Every item inside "alternativas" MUST be an object with "texto_alternativa" (string) and "alternativa_correta" (boolean). NEVER return an array of strings.
+            - For evaluation: {"nota_geral":0,"comentario_respostas":"string","comentario_curriculo":"string"}
+            """;
+
         using var request = new HttpRequestMessage(HttpMethod.Post, UrlGroqCompletions);
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", apiKey);
         request.Content = JsonContent.Create(new
@@ -574,20 +554,23 @@ public class NextAgentService
             model = ModeloGroqFallback,
             messages = new object[]
             {
-                new { role = "system", content = systemPrompt },
+                new { role = "system", content = systemPrompt + contratoJsonGroq },
                 new { role = "user", content = userPayload }
             },
             temperature = 0.3,
-            max_tokens = Math.Max(maxTokens, 2048),
+            max_tokens = Math.Max(maxTokens, 3500),
             response_format = new { type = "json_object" }
         });
 
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(45));
         using var response = await _http.SendAsync(request, cts.Token);
-        response.EnsureSuccessStatusCode();
+        var responseBody = await response.Content.ReadAsStringAsync(cts.Token);
 
-        var completions = await response.Content.ReadFromJsonAsync<JsonElement>(JsonOptions, cts.Token);
-        var conteudo = completions
+        if (!response.IsSuccessStatusCode)
+            throw new HttpRequestException($"Erro Groq ({(int)response.StatusCode}): {responseBody}");
+
+        using var doc = JsonDocument.Parse(responseBody);
+        var conteudo = doc.RootElement
             .GetProperty("choices")[0]
             .GetProperty("message")
             .GetProperty("content")
@@ -598,7 +581,7 @@ public class NextAgentService
     }
 
     // ======================================================================
-    // Extração e validação das respostas
+    // Extração, validação e conversores
     // ======================================================================
 
     private static List<QuestaoAgenteDto> ExtrairQuestoes(string? conteudo)

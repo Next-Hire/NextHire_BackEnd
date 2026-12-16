@@ -294,6 +294,9 @@ namespace NextHireAPI.Applications.Services
             foreach (Usuario gestor in gestores)
                 entidade.Gestor.Add(gestor);
 
+
+            await _repository.Adicionar(entidade);
+            
             await _processoSeletivoRepository.AdicionarProcessoSeletivo(new ProcessoSeletivo()
             {
                 VagaId = entidade.VagaId,
@@ -301,7 +304,6 @@ namespace NextHireAPI.Applications.Services
                 DataAbertura = DateOnly.FromDateTime(DateTime.Now),
                 StatusProcessoSeletivo = true
             });
-            await _repository.Adicionar(entidade);
 
             return entidade.VagaId;
         }

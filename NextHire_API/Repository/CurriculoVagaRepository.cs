@@ -60,6 +60,14 @@ namespace NextHire_API.Repository
         //
         //     return vagas;
         // }
+        
+        // No CurriculoVagaRepository
+        public async Task<bool> CandidaturaExiste(int curriculoId, int vagaId)
+        {
+            return await _context.CurriculoVaga
+                .AnyAsync(cv => cv.CurriculoId == curriculoId && cv.VagaId == vagaId);
+        }
+        
         public async Task<List<Vaga>> ListarVagasPorCandidatoId(int candidatoId)
         {
             return await _context.Vaga
